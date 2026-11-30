@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { CitedName } from "./CitedName";
 import { apiBase } from "./api";
 
 const categories = ["registration", "tax", "bank", "insurance", "agreement"];
@@ -216,7 +217,15 @@ function PolicyEditor({
     </details>
   );
 }
-function Evidence({ refs, sourcePath }: { refs: Ref[]; sourcePath?: string }) {
+function Evidence({
+  refs,
+  sourcePath,
+  compareNames,
+}: {
+  refs: Ref[];
+  sourcePath?: string;
+  compareNames?: boolean;
+}) {
   const [source, setSource] = useState<string | null>(null);
   async function open(index: number) {
     try {
@@ -255,7 +264,14 @@ function Evidence({ refs, sourcePath }: { refs: Ref[]; sourcePath?: string }) {
             </strong>
             {r.original !== undefined && (
               <p>
-                {r.original}{" "}
+                <CitedName
+                  value={r.original}
+                  other={
+                    compareNames && refs.length === 2
+                      ? refs[1 - i].original
+                      : undefined
+                  }
+                />{" "}
                 {r.normalized && <small>· Normalized: {r.normalized}</small>}
               </p>
             )}
@@ -478,6 +494,7 @@ export function Verification({
               <p>{f.explanation}</p>
               <Evidence
                 refs={f.evidence}
+                compareNames={["name", "bank_holder"].includes(f.rule)}
                 sourcePath={base + "/findings/" + f.id + "/sources"}
               />
               {f.history.map((h) => (

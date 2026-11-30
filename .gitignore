@@ -11,3 +11,6 @@ dist/
 .DS_Store
 *.log
 .vercel/
+
+# Generated from the fictional public review packet
+/frontend/public/demo/packet/

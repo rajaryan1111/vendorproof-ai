@@ -1,5 +1,7 @@
 import { Link, NavLink, useSearchParams } from "react-router-dom";
 
+import { ReviewDesk } from "./ReviewDesk";
+
 const examples = [
   {
     id: "matching",
@@ -99,56 +101,91 @@ export function PublicDemo() {
   const current =
     examples.find(({ id }) => id === params.get("case")) ?? examples[0];
 
+  const view = params.has("step")
+    ? "tour"
+    : params.has("case")
+      ? "examples"
+      : "desk";
   return (
     <main className="public-demo">
-      <strong>VendorProof AI</strong>
-      <h1>Public Demo Mode</h1>
-      <p>Explore the local workflow or try a fictional supplier comparison.</p>
-      <WorkflowTour stepId={params.get("step")} />
-      <h2 id="sample-cases">Try a sample comparison</h2>
-      <p>
-        Compare company names from two sample records and see how a reviewer
-        would follow up.
-      </p>
-      <p>
-        These examples use fictional records and prewritten findings. No
-        verification or OCR runs here.
-      </p>
-      <nav aria-label="Sample cases">
-        {examples.map(({ id, title }) => (
-          <Link
-            key={id}
-            to={{
-              pathname: "/demo",
-              search: "?case=" + id,
-              hash: "#sample-cases",
-            }}
-            className={id === current.id ? "active" : undefined}
-            aria-current={id === current.id ? "true" : undefined}
-          >
-            {title}
+      <header className="demo-masthead">
+        <strong>VendorProof AI</strong>
+        <nav aria-label="Public demo">
+          <Link to="/demo" aria-current={view === "desk" ? "page" : undefined}>
+            Review desk
           </Link>
-        ))}
-      </nav>
-      <section aria-labelledby="demo-case">
-        <h2 id="demo-case">{current.title}</h2>
-        <dl className="availability-checks">
-          <div>
-            <dt>Company registration · legal name</dt>
-            <dd>{current.registration}</dd>
-          </div>
-          <div>
-            <dt>Tax registration · registered name</dt>
-            <dd>{current.tax}</dd>
-          </div>
-        </dl>
-        <h3>Example finding</h3>
-        <p>
-          <strong>{current.finding}</strong>
-        </p>
-        <h3>Reviewer follow-up</h3>
-        <p>{current.next}</p>
-      </section>
+          <Link
+            to="?step=dashboard"
+            aria-current={view === "tour" ? "page" : undefined}
+          >
+            Local walkthrough
+          </Link>
+          <Link
+            to="?case=matching"
+            aria-current={view === "examples" ? "page" : undefined}
+          >
+            Name examples
+          </Link>
+        </nav>
+      </header>
+      <p className="demo-disclosure">
+        Public demo · Fictional records · Results recorded locally
+      </p>
+      {view === "desk" && <ReviewDesk letter={params.get("letter")} />}
+      {view === "tour" && (
+        <>
+          <h1>Local workspace walkthrough</h1>
+          <WorkflowTour stepId={params.get("step")} />
+        </>
+      )}
+      {view === "examples" && (
+        <>
+          <h1 id="sample-cases">Try a sample comparison</h1>
+          <p>
+            Compare company names from two sample records and see how a reviewer
+            would follow up.
+          </p>
+          <p>
+            These examples use fictional records and prewritten findings. No
+            verification or OCR runs here.
+          </p>
+          <nav aria-label="Sample cases">
+            {examples.map(({ id, title }) => (
+              <Link
+                key={id}
+                to={{
+                  pathname: "/demo",
+                  search: "?case=" + id,
+                  hash: "#sample-cases",
+                }}
+                className={id === current.id ? "active" : undefined}
+                aria-current={id === current.id ? "true" : undefined}
+              >
+                {title}
+              </Link>
+            ))}
+          </nav>
+          <section aria-labelledby="demo-case">
+            <h2 id="demo-case">{current.title}</h2>
+            <dl className="availability-checks">
+              <div>
+                <dt>Company registration · legal name</dt>
+                <dd>{current.registration}</dd>
+              </div>
+              <div>
+                <dt>Tax registration · registered name</dt>
+                <dd>{current.tax}</dd>
+              </div>
+            </dl>
+            <h3>Example finding</h3>
+            <p>
+              <strong>{current.finding}</strong>
+            </p>
+            <h3>Reviewer follow-up</h3>
+            <p>{current.next}</p>
+          </section>
+        </>
+      )}
       <footer>
         <p>The public demo has no accounts, uploads, or private records.</p>
         <NavLink to="/login">Hosted service status</NavLink>

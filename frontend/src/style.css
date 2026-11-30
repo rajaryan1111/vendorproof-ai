@@ -496,3 +496,184 @@ form button[name="action"][value="remove"] {
   border: 1px solid var(--color-line);
   border-radius: var(--radius);
 }
+
+.public-demo {
+  max-width: 68rem;
+  padding-top: 0;
+}
+.demo-masthead {
+  justify-content: space-between;
+  border-bottom: 2px solid #253f39;
+}
+.demo-masthead > strong {
+  font-size: 1.25rem;
+  letter-spacing: -0.045em;
+}
+.public-demo .demo-masthead nav {
+  margin: 0;
+}
+.public-demo .demo-masthead a {
+  min-height: auto;
+  border: 0;
+  background: transparent;
+  padding: 0.4rem 0.25rem;
+  text-decoration: none;
+}
+.demo-masthead a[aria-current],
+.demo-masthead a:hover {
+  text-decoration: underline;
+}
+.demo-disclosure,
+.desk-kicker,
+.folio {
+  font:
+    600 0.72rem/1.5 ui-monospace,
+    monospace;
+  letter-spacing: 0.05em;
+}
+.demo-disclosure {
+  margin: 0.8rem 0 0;
+}
+.desk-intro {
+  padding: clamp(1.4rem, 4vw, 3.5rem) 0 0;
+}
+.desk-kicker,
+.folio {
+  text-transform: uppercase;
+}
+.desk-intro h1,
+.source-sheet h2,
+.desk-result h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+}
+.desk-intro h1 {
+  font-size: clamp(2.6rem, 6.3vw, 5rem);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  margin: 0.5rem 0 0.8rem;
+}
+.desk-intro > p:last-child {
+  max-width: 66ch;
+}
+.public-demo .letter-tabs {
+  margin: 1.6rem 0 0.85rem;
+}
+.public-demo .letter-tabs a {
+  text-decoration: none;
+  min-height: 42px;
+}
+.public-demo .letter-tabs a[aria-current] {
+  background: #21483e;
+  color: white;
+}
+.case-evidence {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.source-sheet {
+  background: #fffdf7;
+  border: 1px solid #cfcbbd;
+  border-top: 3px solid #687c71;
+  padding: clamp(1rem, 2.5vw, 1.7rem);
+}
+.source-sheet + .source-sheet {
+  border-top-color: #996747;
+}
+.folio,
+.sheet-bottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+.folio {
+  color: #58695d;
+  border-bottom: 1px solid #dcd9ce;
+  padding-bottom: 0.7rem;
+}
+.source-sheet h2 {
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
+  margin: 1rem 0;
+}
+.source-sheet blockquote {
+  margin: 0;
+}
+.source-sheet blockquote span {
+  display: block;
+  font-size: 0.84rem;
+  color: #516055;
+}
+.source-sheet blockquote strong {
+  font-size: 1.12rem;
+  font-weight: 650;
+}
+.cited-change {
+  color: #512b10;
+  background: #f7dfad;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sheet-bottom {
+  margin-top: 1.25rem;
+  font-size: 0.875rem;
+}
+.desk-decision {
+  margin: 1rem 0;
+  border-left: 3px solid #1e5351;
+}
+.desk-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.desk-choices button {
+  min-height: 42px;
+  margin: 0;
+}
+.desk-choices button[aria-pressed="true"] {
+  background: #21483e;
+  color: white;
+}
+.desk-result {
+  border-top: 1px solid var(--color-line);
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+}
+.desk-result h3 {
+  font-size: 1.75rem;
+  margin: 0.35rem 0;
+}
+.desk-proof {
+  margin: 1rem 0 1.5rem;
+}
+.desk-proof p {
+  max-width: 75ch;
+}
+.fingerprints {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.public-demo footer {
+  border-top: 1px solid var(--color-line);
+  padding-top: 1rem;
+}
+@media (max-width: 620px) {
+  .case-evidence {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  .demo-masthead {
+    display: block;
+    padding-top: 1rem;
+  }
+  .public-demo .demo-masthead nav {
+    column-gap: 0.75rem;
+  }
+  .public-demo .letter-tabs {
+    gap: 0.35rem;
+  }
+}

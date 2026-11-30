@@ -1,0 +1,49 @@
+# Before the first payment
+
+**Opening question**
+
+“Would you release a supplier’s first payment if one word in the bank letter differed from the company registration?”
+
+Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). All exhibits are fictional. The public desk replays findings from the local extraction and verification pipeline. Only the PDF fingerprint comparison runs in the visitor’s browser.
+
+| Time | Do this | What the judge can see |
+| --- | --- | --- |
+| 0:00–0:25 | Open **Original letter**. Invite a judge to pick a call. | The registration says **Works** and the account holder says **Trading**. Both excerpts open to page 1 of the actual PDFs. |
+| 0:25–0:55 | Switch to **Scanned copy**. Ask whether the same words justify the same conclusion. Choose **Inspect the scan**. | The scan contains the same letter. OCR introduces another possible source of error, so the rule asks for inspection. |
+| 0:55–1:15 | Select **Corrected letter → Names agree**. | The name check passes. The remaining supplier checks still belong to the reviewer. |
+| 1:15–1:30 | Expand **How this finding was produced → Check PDF fingerprints**. | The browser computes SHA-256 over the two delivered files and compares them with the recorded run. This checks file identity. It cannot establish who issued a document. |
+
+## Show the real workflow on your laptop
+
+Start the local API, frontend, PostgreSQL and OCR worker using the [local setup](README.md#run-locally). Sign in as the local demonstration administrator before you connect the projector. Keep credentials off the projected screen.
+
+1. In **Suppliers**, open a fresh fictional supplier. Upload **registration.pdf** and **original.pdf** from the review packet, one at a time. The build generates them in `frontend/public/demo/packet/`.
+2. Wait for **View extraction 1** on both documents. In **Configure requirements**, select **Require registration** and **Require bank**, then **Save policy version → Run verification**.
+3. In **Findings**, expand **bank holder · conflict → Source evidence (2)**. Show the differing words and **Open cited span**. **Open exception** leads to the human review workflow.
+4. To reproduce the scanned or corrected scenario as an independent case, use a fresh supplier with the registration and just that letter. Keeping all three letters active produces a different inventory.
+
+## Rehearse without venue Wi-Fi
+
+On the presentation laptop, build the frontend once while the existing project dependencies are available. From `frontend/`:
+
+```sh
+npm run build
+npm run preview -- --host 127.0.0.1 --port 54173 --strictPort
+```
+
+Open `http://127.0.0.1:54173/demo`. This serves the production demo and every exhibit directly from the laptop. The separate private workspace runs at its usual local address. For the public replay, the local database and worker may be stopped.
+
+## Questions judges tend to ask
+
+**Where does AI enter the workflow?** Scanned pages go through Tesseract OCR. Extraction ties candidate fields to source spans. Versioned rules compare those fields. A reviewer handles the final decision.
+
+**Can it prove fraud or approve payment?** It identifies a discrepancy and provides the two records to inspect. Establishing document authenticity or authorizing a payment requires further checks.
+
+**What does the evaluation establish?** The versioned verification suite covers 41 synthetic cases. To inspect the denominators, abstentions and localization results, run the following commands from `backend/` with the project environment active, after the frontend build. The corpus does not estimate accuracy on customer documents.
+
+```sh
+python -m evaluation.verification_v1.measure
+python -m evaluation.demo_packet
+```
+
+**Who would use it first?** A procurement or accounts-payable reviewer who needs to explain why a supplier file was returned. A useful first pilot would measure review time per packet, missed discrepancies and unnecessary escalations against a manual baseline. No customer impact measurement is available yet.

@@ -1,0 +1,83 @@
+{
+  "version": "verify/1",
+  "cases": [
+    {
+      "id": "original",
+      "outcome": "conflict",
+      "explanation": "The two cited values differ after normalization. Inspect both originals.",
+      "action": "Please clarify the account holder name and provide supporting documentation.",
+      "citations": [
+        {
+          "file": "registration",
+          "sha256": "6ade89fcd7fe4de966e67901351a0214ce18e9ccc1e30551a28f1869dd5a23f3",
+          "page": 1,
+          "method": "native",
+          "before": "Legal name: ",
+          "value": "Orchid Metal Works Ltd",
+          "after": ""
+        },
+        {
+          "file": "original",
+          "sha256": "c8f46394d105d17f91a6a1be4bd4e456988d27f899e070d223eba1517459b3f0",
+          "page": 1,
+          "method": "native",
+          "before": "Account holder: ",
+          "value": "Orchid Metal Trading Ltd",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "id": "scan",
+      "outcome": "insufficient",
+      "explanation": "An OCR-derived difference needs inspection before comparison.",
+      "action": "Please clarify the applicable requirement or provide a clearer supporting document.",
+      "citations": [
+        {
+          "file": "registration",
+          "sha256": "6ade89fcd7fe4de966e67901351a0214ce18e9ccc1e30551a28f1869dd5a23f3",
+          "page": 1,
+          "method": "native",
+          "before": "Legal name: ",
+          "value": "Orchid Metal Works Ltd",
+          "after": ""
+        },
+        {
+          "file": "scan",
+          "sha256": "e1d835b8860027177218f3e38ff7d5c6787e685f793350c60a31bdb87dd1b0a7",
+          "page": 1,
+          "method": "ocr",
+          "before": "Account holder: ",
+          "value": "Orchid Metal Trading Ltd",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "id": "corrected",
+      "outcome": "exact_match",
+      "explanation": "The two cited values are identical.",
+      "action": "Continue the remaining supplier checks.",
+      "citations": [
+        {
+          "file": "registration",
+          "sha256": "6ade89fcd7fe4de966e67901351a0214ce18e9ccc1e30551a28f1869dd5a23f3",
+          "page": 1,
+          "method": "native",
+          "before": "Legal name: ",
+          "value": "Orchid Metal Works Ltd",
+          "after": ""
+        },
+        {
+          "file": "corrected",
+          "sha256": "5b21ed27e764af1c20a6614364d18f6ae63b9e1bfd3ce2bd7d4fc391e1fa5b63",
+          "page": 1,
+          "method": "native",
+          "before": "Account holder: ",
+          "value": "Orchid Metal Works Ltd",
+          "after": ""
+        }
+      ]
+    }
+  ]
+}

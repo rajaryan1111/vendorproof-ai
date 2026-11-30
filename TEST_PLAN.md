@@ -95,3 +95,9 @@ The backend suite includes synthetic ClamAV detection and outage, fail-closed co
 Run the commands in README with the separate disposable database. GitHub Actions uses the locked dependencies, production bundle, static checks, complete tests, dependency audits and tracked-file credential scan. Request metrics and small-sample performance evidence are in MEMORY.md. Live DNS, certificate issuance, production signatures, host permissions, alert delivery and offsite recovery require the approved host.
 
 Final audit coverage includes member administration, concurrent-state preconditions, session invalidation, tenant denial and refusal of workspace requests on the data-free hosting check. Vitest verifies that sign-in withholds credentials on an unavailable database or a validation-only response. Set VP_BROWSER_CAPTURE_DIR to a private output directory when running the Chrome test to capture synthetic screenshots.
+
+## Public review desk
+
+The PDF replay regression generates the four fixed exhibits in a temporary directory, runs the same page reader, OCR, field extractor and verification rules used by the worker, and compares the resulting findings, source slices and PDF digests with the published packet. Expected bank-holder outcomes are conflict for the original, insufficient evidence for the scan and an exact match for the correction. Frontend tests cover reviewer choice, switching editions, deep links, failed fingerprint requests and preserving source text when marking a difference.
+
+Chrome rehearsal at 1280 and 390 pixels checked all three cases, PDF links, valid hashes, substituted bytes, earlier examples, the local tour and horizontal overflow. A separate private workspace rehearsal uploaded the registration and original bank letter, processed both and opened both authorized citations in the resulting conflict.

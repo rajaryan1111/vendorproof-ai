@@ -21,6 +21,7 @@ ERRORS = {
     "ocr_language_invalid",
     "ocr_unavailable",
     "ocr_timeout",
+    "ocr_page_limit",
     "ocr_failed",
     "unsupported_pdf",
     "text_limit",
@@ -83,7 +84,7 @@ def run_one(engine, settings, job_id=None):
             conn,
             """SELECT j.*,d.digest,d.scanned_digest,d.archived OR s.archived AS archived FROM processing_attempts j JOIN documents d ON d.id=j.document_id AND d.organization_id=j.organization_id
         JOIN suppliers s ON s.id=j.supplier_id AND s.organization_id=j.organization_id
-        WHERE j.state='queued' AND j.available_at<=now() AND j.implementation IN ('local/1', :engine) AND j.schema_version=:schema AND (CAST(:jid AS uuid) IS NULL OR j.id=:jid)
+        WHERE j.state='queued' AND j.available_at<=now() AND j.implementation IN ('local/1', 'local/2', :engine) AND j.schema_version=:schema AND (CAST(:jid AS uuid) IS NULL OR j.id=:jid)
         ORDER BY j.created_at LIMIT 1 FOR UPDATE OF j SKIP LOCKED""",
             jid=job_id,
             engine=ENGINE,

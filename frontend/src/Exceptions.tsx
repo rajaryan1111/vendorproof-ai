@@ -7,6 +7,7 @@ import {
   useRevalidator,
   useSearchParams,
 } from "react-router-dom";
+import { apiBase } from "./api";
 import { api } from "./workspace";
 
 type Member = { id: string; email: string };
@@ -435,6 +436,26 @@ export function ExceptionDetail() {
       setBusy(false);
     }
   };
+  async function downloadHandoff(revision: number) {
+    const response = await fetch(
+      apiBase + "/exceptions/" + d.id + "/drafts/" + revision + "/handoff",
+      {
+        credentials: "include",
+        cache: "no-store",
+      },
+    );
+    if (
+      !response.ok ||
+      !response.headers.get("content-type")?.startsWith("text/plain")
+    )
+      throw response;
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "supplier-correction.txt";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const mutable = !d.archived && d.page === 1,
     open = mutable && !closed(d.status),
@@ -527,6 +548,22 @@ export function ExceptionDetail() {
               <p>{v.subject}</p>
               <p className="vp-preview">{v.message}</p>
               <p>Author {v.actor}</p>
+              {open &&
+                d.can_edit &&
+                d.page === 1 &&
+                v.revision === d.drafts[0]?.revision && (
+                  <button
+                    disabled={pending}
+                    onClick={() =>
+                      void submit(
+                        () => downloadHandoff(v.revision),
+                        "Download started. Share the request through your agreed supplier channel.",
+                      )
+                    }
+                  >
+                    Download supplier correction request
+                  </button>
+                )}
             </details>
           ))}
         </section>

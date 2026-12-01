@@ -17,7 +17,7 @@ from .normalize import (
     placeholder,
 )
 
-VERSION = "verify/3"
+VERSION = "verify/4"
 ALIASES = {
     "private limited": "private limited",
     "pvt ltd": "private limited",
@@ -128,6 +128,20 @@ def inspect_document(doc, policy, as_of, groups):
             )
         ]
     report = doc.report
+    incomplete = [
+        p.number
+        for p in report.pages
+        if p.warning in {"ocr_timeout", "ocr_budget_exhausted"}
+    ]
+    if incomplete:
+        return "unknown", [
+            finding(
+                "page_quality",
+                "insufficient",
+                "OCR did not finish on the cited pages. Inspect the original before relying on this document.",
+                [{**doc.ref(), "page": number} for number in incomplete],
+            )
+        ]
     category = report.classification.category
     headings = [
         source(doc, "classification", r) for r in report.classification.evidence

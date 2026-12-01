@@ -18,6 +18,7 @@ from .documents import router as document_router
 from .intelligence.jobs import router as processing_router
 from .organization import router as organization_router
 from .public_coverage import router as public_coverage_router
+from .public_limits import PublicBudget
 from .public_review import router as public_review_router
 from .resolution.api import router as resolution_router
 from .suppliers import router as supplier_router
@@ -46,8 +47,9 @@ def create_app(settings: Settings) -> FastAPI:
 
     api.state.engine = engine_for(settings) if settings.database_url else None
     api.state.settings = settings
-    api.include_router(public_coverage_router)
-    api.include_router(public_review_router)
+    public_access = [Depends(PublicBudget())]
+    api.include_router(public_coverage_router, dependencies=public_access)
+    api.include_router(public_review_router, dependencies=public_access)
     api.include_router(verification_router)
     api.include_router(resolution_router)
     api.include_router(auth_router)

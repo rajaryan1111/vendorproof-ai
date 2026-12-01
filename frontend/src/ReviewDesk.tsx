@@ -124,6 +124,13 @@ function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
         cache: "no-store",
         signal: controller.signal,
       });
+      if (response.status === 429) {
+        if (active.current === controller)
+          setStatus(
+            "The public desk is busy. Wait a moment and run the check again.",
+          );
+        return;
+      }
       if (!response.ok) throw Error("unavailable");
       const data = await response.json();
       if (active.current !== controller) return;

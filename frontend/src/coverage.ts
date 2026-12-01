@@ -48,6 +48,11 @@ form.addEventListener("submit", async (event) => {
       signal: controller.signal,
     });
     if (pending !== controller) return;
+    if (response.status === 429) {
+      feedback.textContent =
+        "The public desk is busy. Your dates are still here. Try again in a moment.";
+      return;
+    }
     if (response.status === 422) {
       feedback.textContent =
         "Check the dates. Each end date must be on or after its start date.";

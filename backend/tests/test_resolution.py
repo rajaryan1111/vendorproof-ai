@@ -106,11 +106,21 @@ def test_assignment_drafts_lifecycle(accounts):
     )
     assert reviewer.post(path + "/drafts", json=draft).json() == {"revision": 1}
     assert reviewer.post(path + "/drafts", json=draft).json() == {"revision": 1}
+    handoff = path + "/drafts/1/handoff"
+    exported = reviewer.get(handoff)
+    assert (
+        exported.status_code == 200 and exported.headers["cache-control"] == "no-store"
+    )
+    assert guide["action"] in exported.text and path.split("/")[-1] not in exported.text
+    for role in ("auditor", "operator"):
+        assert accounts[role].get(handoff).status_code == 403
+    assert outside.get(handoff).status_code == 404
     edited = {**draft, "message": draft["message"] + "\n" + guide["sentences"][-1]}
     assert reviewer.post(path + "/drafts", json=edited).status_code == 409
     assert reviewer.post(path + "/drafts", json={**edited, "previous": 1}).json() == {
         "revision": 2
     }
+    assert reviewer.get(handoff).status_code == 409
     assert accounts["auditor"].get(path).json()["drafts"] == []
     seq = detail["revision"]
     seq = admin.post(

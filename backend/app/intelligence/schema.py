@@ -1,5 +1,6 @@
 """Versioned, offline report contract. Offsets count Python Unicode code points."""
 
+import re
 from datetime import date
 from typing import Literal
 from uuid import UUID
@@ -7,9 +8,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA = "fields/1"
-ENGINE = "local/2"
+ENGINE = "local/3"
 Category = Literal["registration", "tax", "bank", "insurance", "agreement", "unknown"]
-TITLES = {
+TITLES: dict[Category, tuple[str, ...]] = {
     "registration": (
         "company registration certificate",
         "certificate of incorporation",
@@ -77,6 +78,31 @@ def fields(category):
     return {} if category == "unknown" else COMMON | FIELDS[category]
 
 
+TABLE_HEADER = re.compile(r"[ \t]*item[ \t]{2,}value[ \t]*", re.IGNORECASE)
+TABLE_ROW = re.compile(r"[ \t]*([^:\s][^:\r\n]*?)[ \t]{2,}(\S[^\r\n]{0,510}?)[ \t]*$")
+
+
+def table_cells(text):
+    """Offset pairs in contiguous, explicitly headed native label/value rows."""
+    active = False
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        if TABLE_HEADER.fullmatch(body):
+            active = True
+        elif active:
+            row = TABLE_ROW.fullmatch(body) if len(body) <= 1024 else None
+            if row and not re.search(r"[ \t]{2,}", row[2]):
+                yield (
+                    row[1].strip().casefold(),
+                    offset + row.start(2),
+                    offset + row.end(2),
+                )
+            else:
+                active = False
+        offset += len(line)
+
+
 def normalize(key, value):
     value = " ".join(value.split())
     if key.endswith("_date"):
@@ -135,7 +161,7 @@ class Report(Strict):
     document_id: UUID
     version_digest: str = Field(pattern="^[a-f0-9]{64}$")
     schema_version: Literal["fields/1"] = SCHEMA
-    implementation: Literal["local/1", "local/2"] = ENGINE
+    implementation: Literal["local/1", "local/2", "local/3"] = ENGINE
     review_status: Literal["needs_review"] = "needs_review"
     pages: list[Page]
     classification: Classification
@@ -206,8 +232,17 @@ class Report(Strict):
                 text = self.pages[ref.page - 1].segments[ref.segment].text
                 label = text[: ref.start].split("\n")[-1].strip()
                 if (
-                    not label.endswith(":")
-                    or label[:-1].strip().lower() not in expected[c.key]
+                    label.endswith(":")
+                    and label[:-1].strip().lower() in expected[c.key]
+                ):
+                    continue
+                if (
+                    self.implementation != "local/3"
+                    or ref.method != "native"
+                    or not any(
+                        name in expected[c.key] and (start, end) == (ref.start, ref.end)
+                        for name, start, end in table_cells(text)
+                    )
                 ):
                     raise ValueError("unsupported field attribution")
         return self

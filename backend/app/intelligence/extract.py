@@ -1,7 +1,17 @@
 import re
 from typing import Protocol
 
-from .schema import TITLES, Candidate, Classification, Report, Source, fields, normalize
+from .schema import (
+    TITLES,
+    Candidate,
+    Category,
+    Classification,
+    Report,
+    Source,
+    fields,
+    normalize,
+    table_cells,
+)
 
 
 def matches(pages, pattern):
@@ -23,11 +33,11 @@ def alternatives(labels):
 
 
 def classify(pages):
-    hits = {
+    hits: dict[Category, list[Source]] = {
         category: list(matches(pages, r"^[ \t]*(" + alternatives(labels) + r")[ \t]*$"))
         for category, labels in TITLES.items()
     }
-    found = [key for key, value in hits.items() if value]
+    found: list[Category] = [key for key, value in hits.items() if value]
     return Classification(
         category=found[0] if len(found) == 1 else "unknown",
         status="suggested"
@@ -45,6 +55,21 @@ class Provider(Protocol):
 
 class OfflineProvider:
     def extract(self, pages, category):
+        table_hits = {}
+        for page in pages:
+            for index, segment in enumerate(page.segments):
+                if segment.method == "native":
+                    for label, start, end in table_cells(segment.text):
+                        table_hits.setdefault(label, []).append(
+                            Source(
+                                page=page.number,
+                                segment=index,
+                                start=start,
+                                end=end,
+                                method="native",
+                                original=segment.text[start:end],
+                            )
+                        )
         candidates = []
         for key, labels in fields(category).items():
             pattern = (
@@ -53,6 +78,7 @@ class OfflineProvider:
                 + r")[ \t]*:[ \t]*([^\n\r]{0,511}?\S)[ \t]*$"
             )
             hits = list(matches(pages, pattern))
+            hits.extend(ref for label in labels for ref in table_hits.get(label, ()))
             distinct = {ref.original.strip() for ref in hits}
             ref = hits[0] if len(distinct) == 1 else None
             value = ref.original if ref else None

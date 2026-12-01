@@ -21,15 +21,13 @@ function submit() {
 }
 
 it("sends only the four chosen dates and renders the server result", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      Response.json({
-        title: "Coverage gap",
-        message: "Three days outside the policy.",
-        gap_days: 3,
-      }),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    Response.json({
+      title: "Coverage gap",
+      message: "Three days outside the policy.",
+      gap_days: 3,
+    }),
+  );
   vi.stubGlobal("fetch", fetch);
   submit();
   await waitFor(() =>
@@ -77,4 +75,20 @@ it("does not display results from a superseded request", async () => {
   );
   await new Promise((r) => setTimeout(r, 0));
   expect(document.querySelector("#feedback")?.textContent).toBe("");
+});
+
+it("preserves entered dates when the service asks the visitor to retry", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(null, { status: 429 })),
+  );
+  submit();
+  await waitFor(() =>
+    expect(document.querySelector("#feedback")?.textContent).toContain(
+      "desk is busy",
+    ),
+  );
+  expect(
+    document.querySelector<HTMLInputElement>('[name="policy_end"]')?.value,
+  ).toBe("2027-04-30");
 });

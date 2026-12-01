@@ -2,6 +2,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import identity
@@ -234,6 +235,53 @@ def assign(fid: UUID, body: Assignment, user=User, conn=Conn):
         status = "assigned" if body.assignee else "open"
     return add_event(
         conn, user, item, "assignment", status, body.reason, assignee=body.assignee
+    )
+
+
+@router.get("/{fid}/drafts/{revision}/handoff")
+def supplier_handoff(fid: UUID, revision: int, user=User, conn=Conn):
+    item = item_for(conn, user, fid, True)
+    owner_write(user, item)
+    if item.status in TERMINAL:
+        raise HTTPException(409)
+    draft = query(
+        conn,
+        """SELECT revision,subject,message FROM exception_drafts
+        WHERE organization_id=:tenant AND finding_id=:fid ORDER BY revision DESC LIMIT 1""",
+        tenant=user.tenant,
+        fid=fid,
+    ).first()
+    if not draft:
+        raise HTTPException(404)
+    if draft.revision != revision:
+        raise HTTPException(409)
+    guide = guidance(item.rule, item.outcome, item.explanation)
+    validate_draft(draft, guide)
+    fields = {
+        "account_holder": "Bank letter · account holder",
+        "legal_name": "Legal name",
+        "business_name": "Registered business name",
+        "policyholder": "Insurance certificate · policyholder",
+    }
+    hints = list(
+        dict.fromkeys(
+            f"{fields[r['field']]} · page {r['page']}"
+            for r in item.evidence
+            if r.get("field") in fields and isinstance(r.get("page"), int)
+        )
+    )
+    paragraphs = [draft.subject, draft.message]
+    if hints:
+        paragraphs.append("Where to look" + "\n" + "\n".join(hints))
+    paragraphs.append(
+        "Return the corrected document through your buyer’s agreed secure channel. A reviewer will compare the replacement with the original."
+    )
+    return PlainTextResponse(
+        "\n\n".join(paragraphs) + "\n",
+        headers={
+            "Content-Disposition": 'attachment; filename="supplier-correction.txt"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

@@ -57,3 +57,29 @@ def test_attempts_and_permissions(accounts):
         )
     assert not run_one(engine, settings, UUID(third))
     assert admin.get(path).json()[0]["error_code"] == "worker_interrupted"
+
+
+def test_private_intake_and_worker_read_through_last_annex(accounts):
+    from evaluation.challenge_v2.fixtures import make_pdf as assemble
+
+    admin = accounts["admin"]
+    supplier = admin.post("/api/v1/suppliers", json={"name": "Annex review"}).json()
+    docs = f"/api/v1/suppliers/{supplier['id']}/documents"
+    headers = {"Content-Type": "application/pdf", "X-Filename": "annex.pdf"}
+    pages = (
+        [("native", "Company registration certificate")]
+        + [("native", "Terms and conditions")] * 78
+        + [("native", "Registration number: DEMO-P80")]
+    )
+    response = admin.post(docs, headers=headers, content=assemble(pages))
+    assert response.is_success, response.text
+    path = f"{docs}/{response.json()['id']}/processing"
+    job = admin.get(path).json()[0]["id"]
+    assert run_one(admin.app.state.engine, admin.app.state.settings, UUID(job))
+    report = admin.get(f"{path}/{job}").json()
+    number = next(c for c in report["candidates"] if c["key"] == "registration_number")
+    assert number["value"] == "DEMO-P80" and number["source"]["page"] == 80
+    excess = admin.post(
+        docs, headers=headers, content=assemble(pages + [("blank", "")])
+    )
+    assert 400 <= excess.status_code < 500

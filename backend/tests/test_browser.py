@@ -427,6 +427,20 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 expect(
                     reviewed.get_by_text("Revision 2 ·", exact=False)
                 ).to_be_visible()
+                reviewed.get_by_text("Revision 2 ·", exact=False).click()
+                with reviewed.expect_download() as handoff:
+                    reviewed.get_by_role(
+                        "button", name="Download supplier correction request"
+                    ).click()
+                assert handoff.value.suggested_filename == "supplier-correction.txt"
+                request_text = handoff.value.path().read_text()
+                assert (
+                    "agreed secure channel" in request_text and "page 1" in request_text
+                )
+                assert (
+                    run_id not in request_text
+                    and "Updated synthetic supplier" not in request_text
+                )
                 old_bank = next(
                     r["document"]
                     for r in conflict["evidence"]

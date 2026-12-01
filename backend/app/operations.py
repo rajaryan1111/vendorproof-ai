@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import Uuid, column, func, select, table, text
 
 from .config import Settings
 from .db import engine_for, query
@@ -78,13 +78,16 @@ def retention_inventory(conn, tenant):
         conn, "SELECT id FROM organizations WHERE id=:org", org=tenant
     ).first():
         raise ValueError("Unknown workspace")
-    return {
-        table: conn.execute(
-            text(f"SELECT count(*) FROM {table} WHERE organization_id=:tenant"),
-            {"tenant": tenant},
-        ).scalar_one()
-        for table in tables
-    }
+    counts = {}
+    for name in tables:
+        relation = table(name, column("organization_id", Uuid(as_uuid=False)))
+        statement = (
+            select(func.count())
+            .select_from(relation)
+            .where(relation.c.organization_id == str(tenant))
+        )
+        counts[name] = conn.execute(statement).scalar_one()
+    return counts
 
 
 def scan_backlog(settings, engine):

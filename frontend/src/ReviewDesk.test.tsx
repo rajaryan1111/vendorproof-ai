@@ -108,3 +108,20 @@ it("exports a cited handoff only after both live sources agree", async () => {
     screen.queryByRole("link", { name: "Download evidence note" }),
   ).toBeNull();
 });
+
+it("keeps the public finding visible during a rate-limited live check", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(null, { status: 429 })),
+  );
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Flag a mismatch" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Run live verification" }),
+  );
+  await screen.findByText(/The public desk is busy/);
+  expect(screen.getByText("The names differ")).toBeTruthy();
+  expect(
+    screen.queryByRole("link", { name: "Download evidence note" }),
+  ).toBeNull();
+});

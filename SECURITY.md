@@ -41,7 +41,7 @@ Use the security tests listed in TEST_PLAN.md, dependency updates/scanning, secr
 
 Only administrator report responses contain raw text, OCR output and candidate values. Reviewer summaries allowlist schema keys, validation states, page numbers and engine-generated warnings. Other members can see attempt status, category and counts. Store derived reports with the same restricted classification as PDF originals. Render evidence as React text.
 
-The worker reads generated private paths, verifies SHA-256 and starts a separate parser process with an environment allowlist. Limits include 40 pages, 200,000 extracted characters, a 2,200-pixel longest rendered edge, 15 seconds per OCR call, and 100 seconds per job. Linux also sets a 1 GiB address-space ceiling. The parser process shares the worker's OS user permissions. Production deployment requires stronger isolation, storage encryption and malware controls. Phase 5 requires a local ClamAV daemon for production intake and scans older documents before allowing production processing or download. Extraction remains offline.
+The worker reads generated private paths, verifies SHA-256 and starts a separate parser process with an environment allowlist. Limits include 80 pages, at most 40 pages requiring raster processing, 200,000 extracted characters, a 2,200-pixel longest rendered edge, 15 seconds per OCR call, and 100 seconds per job. Linux also sets a 1 GiB address-space ceiling. The parser process shares the worker's OS user permissions. Production deployment requires stronger isolation, storage encryption and malware controls. Phase 5 requires a local ClamAV daemon for production intake and scans older documents before allowing production processing or download. Extraction remains offline.
 
 ## Verification permissions
 
@@ -66,3 +66,9 @@ Caddy enforces body limits, same-origin CSP, HSTS, anti-framing and no-referrer 
 ## Workspace access administration
 
 The Organization page is administrator-only. Role and suspension changes are scoped to the authenticated workspace, revoke that membership’s sessions in the same transaction and append an attributed event. The API serializes changes within an organization and rejects stale edits and self-modification. Initial accounts are created by the database owner. Browser sign-in requires successful database readiness. The free platform check has no workspace routes or database credentials.
+
+### Final review
+
+Both public calculation routes share a per-process token bucket (burst 60, refill five per second) in addition to the hosted concurrency ceiling of 16. The bucket stores no visitor identifiers. A second process would have its own budget. This limits application work but offers no per-user fairness or upstream denial-of-service guarantee. The probe logs only a controlled outcome. The frontend can show a recorded fixture while the API is busy and enables a live evidence download only after a successful result.
+
+Supplier requests require an open case, the latest saved revision, and an administrator or its assigned reviewer. The workspace and supplier scope come from the authenticated session. Only controlled wording and field/page hints leave in a no-store text attachment. The buyer controls delivery, retention and deletion of a downloaded copy. Archiving a supplier preserves history. Operators must follow the retention/backup runbook for erasure. Browser rendering uses escaped React text; public source links resolve to fixed project exhibits. The retention inventory now builds its fixed-table counts using SQLAlchemy column expressions. Automated source scans complement functional checks and do not certify security.

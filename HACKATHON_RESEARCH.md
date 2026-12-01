@@ -70,3 +70,38 @@ These are engineering judgments for this repository. Scores run from 1 to 5, wit
 | 7. Bank or registry confirmation | 5 | 1 | Partner approval, then integration and validation | 2 | 2 | Require a permitted source, scoped credential, audit reference and explicit unavailable state. A commercial product already offers bank confirmation. |
 
 **Selection.** Build and rehearse 1 and 2 as the main story. Reuse the existing work-date rule for 3 and make the cases reachable through 4. Keep 5 for a separate India-specific fixture set and pilot. Defer 6 until there are representative, consented duplicate examples. Schedule 7 only after securing access and defining what the provider response establishes.
+
+## From supplier invitation to first payment
+
+This workflow is a synthesis of the buyer forms and procurement systems cited above. Sequence and ownership vary by buyer. The handoffs below are hypotheses to check with a pilot partner.
+
+| Steps | Accountable person and artifact | Where time is lost |
+|---|---|---|
+| 1. Request a supplier. 2. Choose requirements for the purchase. | Buyer identifies the supplier and the type of work. Procurement sets the checklist. | A generic checklist can ask a small supplier for irrelevant records. |
+| 3. Invite the supplier. 4. Assemble the packet. | Supplier gathers registration, tax, bank and requested coverage records. | Repeated requests, phone scans, aliases and attachments with similar names. |
+| 5. Receive securely. 6. Index each version. | Intake operator associates each accepted file with an organization, supplier and processing attempt. | A replacement can otherwise overwrite the evidence behind an earlier decision. |
+| 7. Read the fields. 8. Compare sources. | Reviewer follows a name, identifier or date back to its page. | A clear OCR reading can still be a wrong character. A shared address can be legitimate. |
+| 9. Triage the issue. 10. Request a correction. | Assigned reviewer identifies the disputed field and sends a short request through the buyer's agreed channel. | Vague rejection sends the supplier back through the whole application. |
+| 11. Link the replacement. 12. Recheck and record a decision. | Operator links the version. Reviewer records a rationale against the new evidence. | A corrected name leaves any outstanding insurance or tax requirement open. |
+| 13. Complete independent checks. 14. Authorize payment and track renewal. | Finance confirms bank details through a trusted channel, sets up the vendor master, and owns payment. Procurement follows up expiring requirements. | These controls require buyer authority and access to the relevant systems. |
+
+For a US packet, identify the tax form and payee context first. IRS TIN Matching is a restricted service for eligible payers. For an EU intra-community VAT check, VIES draws on national databases and may be unavailable. A commercial registration name and a VAT result answer different questions. Keep amount, currency and date locale explicit in cross-border contracts. Payment, foreign exchange, sanctions screening and tax filing are outside this product. [IRS payer matching](https://www.irs.gov/tax-professionals/taxpayer-identification-number-tin-matching) · [European Commission VIES guidance](https://europa.eu/youreurope/business/taxation/vat/check-vat-number-vies/index_en.htm)
+
+## Opportunity decision for this release
+
+Engineering estimates for the existing codebase. Impact, differentiation, feasibility and stage visibility use 1–5, with 5 most favorable. Days are engineering effort. Cost is additional hosted infrastructure spend under the chosen delivery scope.
+
+| Rank | Opportunity | Impact | Difference | Feasibility | Days | ₹ | Stage | Main risk / decision |
+|---|---|---:|---:|---:|---|---|---:|---|
+| 1 | Find a late annex and cite its page | 5 | 4 | 5 | 1 | 0 | 5 | Bound raster, text and processing time. Delivered. |
+| 2 | Field-specific supplier correction download | 5 | 4 | 5 | 0.5 | 0 | 5 | Exclude private identifiers and superseded drafts. Delivered. |
+| 3 | Keep readable pages after an OCR timeout | 5 | 4 | 4 | 1 | 0 | 4 | Incomplete evidence can mislead. Verification abstains. Delivered. |
+| 4 | Read native two-column bank fields | 4 | 3 | 5 | 0.5 | 0 | 5 | Ambiguous layouts need abstention. Delivered for explicitly headed rows. |
+| 5 | Direct judge entry and clear busy state | 4 | 2 | 5 | 0.5 | 0 | 5 | A stale response could look live. Delivered. |
+| 6 | Recover wrapped addresses | 4 | 3 | 3 | 2–4 | 0 locally | 4 | Requires line-continuation labels and unit/branch safeguards. |
+| 7 | Identify possible supplier duplicates | 4 | 2 | 3 | 2–3 | 0 locally | 3 | Needs tenant-specific labeled examples of distinct legal entities. |
+| 8 | Localized supplier requests | 4 | 3 | 3 | 2–4 | 0 locally | 3 | Needs bilingual validation of controlled terminology. |
+| 9 | GSTIN/PAN cross-document consistency | 4 | 3 | 3 | 2–3 | 0 locally | 4 | Cover jurisdiction, branches and exceptions before scoring. |
+| 10 | Independently confirm bank ownership | 5 | 2 | 1 | Unknown | Unknown | 3 | Requires bank access and buyer consent. Deferred. |
+
+First prospective pilot group: small procurement and accounts-payable teams that return supplier packets by email. Interview one supplier, one intake operator and one decision owner about the most recent correction. Ask which page was disputed, how many contacts it took, how the replacement was identified and who authorized payment. With consent, time matched manual and assisted reviews and count missed discrepancies, unnecessary escalations and correction rounds. No interviews, customer data or measured customer savings underpin this release.

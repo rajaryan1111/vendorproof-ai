@@ -105,3 +105,7 @@ On an active supplier, an administrator can open **Find source passages** and se
 3. As the assigned reviewer, filter **Ownership** to **mine**. Inspect the finding and evidence. Edit the draft using its approved subject and sentences, inspect the preview and choose **Save draft**. Saved revisions are internal.
 4. An administrator or operator chooses the document to replace (or adds supporting evidence), selects a corrected PDF and confirms the upload. Keep the existing worker running. Use **Refresh exception** to see completion or a processing failure.
 5. As the owner or an administrator, choose **Rerun and compare**. Inspect the original and current outcomes and citations. Select the next state, enter the reason and confirm the decision. A failed, stale or unsupported comparison blocks resolution. Review history shows who acted, when and on which evidence.
+
+## Present VendorProof in four minutes
+
+Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). Pick **Original letter → Flag a mismatch → Run live verification → Download evidence note**. Then choose **Corrected letter → Names agree** and run it again. Inspect both cited pages with the judge. For private onboarding, follow the local setup above. The assigned reviewer can expand the latest saved draft and choose **Download supplier correction request**. Share that text through the buyer's agreed secure channel. The [presenter's guide](HACKATHON.md) includes a timed walkthrough and an offline fallback.

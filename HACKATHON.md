@@ -67,7 +67,7 @@ cd backend
 |---|---|---|
 | 0:00 | Upload registration, tax, original-bank and insurance, one at a time. For a short stage slot, do this during setup and show one upload during rehearsal. | A stored PDF has a separate processing attempt. The insurance sample includes a degraded second page. |
 | 0:45 | Once extraction finishes, configure required insurance and agreement, check insurance expiry and enable legal suffix aliases. Save the policy and run verification. | A suffix variation, expired insurance, missing agreement and conflicting bank holder require different follow-ups. |
-| 1:30 | Open the bank-holder conflict, open its two cited passages, and assign it to the reviewer. Prepare a clarification draft. | Show exactly which name differs. The draft remains inside the workspace. |
+| 1:30 | Open the bank-holder conflict, open its two cited passages, and assign it to the reviewer. Prepare a clarification draft. | Show exactly which name differs. Save the draft, expand its latest revision and download the supplier correction request. Show the field and page hint. Sending it uses the buyer’s agreed secure channel. |
 | 2:25 | On that exception select the original bank document, choose corrected-bank.pdf, confirm the replacement and upload. After processing, choose **Rerun and compare**. | The new document supports the name match. The original exception still needs a human decision. |
 | 3:25 | As the assigned reviewer, enter a reason, confirm the evidence, record the resolution and reopen history. | The reviewer and decision are recorded. The missing agreement and insurance issue still need attention. |
 
@@ -75,4 +75,4 @@ For a second run, create a fresh supplier and reuse the five files. This preserv
 
 **Can it confirm an Indian bank account or GST registration?** The extractor recognizes GST registration headings, GSTIN and CIN labels. These checks compare supplied evidence. Official registration status and account ownership need an authorized independent source.
 
-**Why use offline OCR?** The hardest measured failures involved orientation, labels and ambiguous readings. A bounded orientation retry and explicit field labels address those errors with reproducible citations. The challenge results and remaining misses are in [the evaluation](backend/evaluation/challenge_v2/results.json).
+**Why use offline OCR?** The hardest measured failures involved orientation, labels and ambiguous readings. A bounded orientation retry and explicit field labels address those errors with reproducible citations. The challenge results and remaining misses are in [the evaluation](backend/evaluation/challenge_v2/final_review.json).

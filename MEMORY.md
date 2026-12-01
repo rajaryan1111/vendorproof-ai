@@ -90,3 +90,7 @@ Administrators can retrieve bounded source passages by topic across the latest e
 ## Public work-period and sample verification release
 
 The production homepage now serves a static coverage form on Vercel. The public Render application compares the entered policy and work dates inclusively, returns the number of uncovered days and the first gap date, and supports a native HTML result. The review desk also offers an on-demand server run of the ordinary field extractor and verification rules using fixed public exhibits. Uploaded documents, authentication and persistent supplier records stay behind the private workspace boundary. The local release suite passed 111 backend and 31 frontend tests. The original public URL opened in a fresh Chrome session before the change; the earlier private supplier link was local to the presentation laptop.
+
+## Hackathon transformation
+
+Dedicated branch `codex/hackathon-transformation` starts at `94faff5`. Local/2 and verify/3 address rotated scans, Indian form labels and byte-identical duplicates. The reviewer directory and dashboard expose open decisions and the public desk can export a source-backed note. The new rehearsal generator shares its PDFs with the browser correction workflow. Local validation passed 118 backend and 34 frontend tests, including four private workflow viewport widths. See [audit and remaining work](HACKATHON_AUDIT.md), [measurements](MODEL_PLAN.md#challenge-evaluation) and [presentation guide](HACKATHON.md). Hosted private intake remains disabled.

@@ -346,6 +346,10 @@ export function Verification({
   useEffect(() => {
     void action(load);
   }, [base]);
+  const [onlyReview, setOnlyReview] = useState(false);
+  const open = (f: Finding) =>
+    f.requires_review && !["resolved", "dismissed"].includes(f.status);
+  const openCount = result?.findings.filter(open).length ?? 0;
   const selected = historyPage === 1 && result?.id === runs[0]?.id;
   const review = async (e: FormEvent<HTMLFormElement>, f: Finding) => {
     e.preventDefault();
@@ -457,12 +461,15 @@ export function Verification({
       {result && (
         <>
           <p role="status">
-            {result.findings.some((f) => f.outcome === "conflict")
+            {result.findings.some((f) => open(f) && f.outcome === "conflict")
               ? "Conflict detected"
               : result.findings.some((f) => f.quality === "insufficient")
                 ? "Insufficient evidence"
-                : "No conflict detected in evaluated fields"}{" "}
-            · {result.rule_version} · Policy v{result.policy_version}
+                : openCount
+                  ? "Review required"
+                  : "No open findings in this run"}{" "}
+            · {openCount} open · {result.rule_version} · Policy v
+            {result.policy_version}
           </p>
           <h3>Document checklist</h3>
           {!result.checklist.length && (
@@ -480,56 +487,72 @@ export function Verification({
           ))}
           <Evidence refs={result.inventory} />
           <h3>Findings</h3>
-          {result.findings.map((f) => (
-            <article key={f.id} className="vp-finding">
-              <h4>
-                {label(f.rule)} · {label(f.outcome)}
-              </h4>
-              <p>
-                {f.severity} severity · {label(f.status)}
-              </p>
-              {f.requires_review && (
-                <a href={"/exceptions/" + f.id}>Open exception</a>
-              )}
-              <p>{f.explanation}</p>
-              <Evidence
-                refs={f.evidence}
-                compareNames={["name", "bank_holder"].includes(f.rule)}
-                sourcePath={base + "/findings/" + f.id + "/sources"}
-              />
-              {f.history.map((h) => (
-                <p key={h.seq}>
-                  {label(h.status)} · {h.reason} · {h.actor} ·{" "}
-                  {new Date(h.created_at).toLocaleString()}
+          <label>
+            <input
+              type="checkbox"
+              checked={onlyReview}
+              onChange={(e) => setOnlyReview(e.target.checked)}
+            />{" "}
+            Show only open findings
+          </label>
+          {onlyReview && !openCount && <p>No findings left to review.</p>}
+          {result.findings
+            .filter((f) => !onlyReview || open(f))
+            .sort(
+              (a, b) =>
+                Number(open(b)) - Number(open(a)) ||
+                Number(b.severity === "high") - Number(a.severity === "high"),
+            )
+            .map((f) => (
+              <article key={f.id} className="vp-finding">
+                <h4>
+                  {label(f.rule)} · {label(f.outcome)}
+                </h4>
+                <p>
+                  {f.severity} severity · {label(f.status)}
                 </p>
-              ))}
-              {selected &&
-                !archived &&
-                ["admin", "reviewer"].includes(role) &&
-                !f.managed &&
-                f.requires_review &&
-                !["resolved", "dismissed"].includes(f.status) && (
-                  <form onSubmit={(e) => void review(e, f)}>
-                    <label>
-                      Review action
-                      <select name="status">
-                        <option value="acknowledged">Acknowledge</option>
-                        <option value="clarification_requested">
-                          Request clarification
-                        </option>
-                        <option value="dismissed">Dismiss</option>
-                        <option value="resolved">Resolve</option>
-                      </select>
-                    </label>
-                    <label>
-                      Reason or supporting information
-                      <input name="reason" required maxLength={500} />
-                    </label>
-                    <button disabled={busy}>Record review</button>
-                  </form>
+                {f.requires_review && (
+                  <a href={"/exceptions/" + f.id}>Open exception</a>
                 )}
-            </article>
-          ))}
+                <p>{f.explanation}</p>
+                <Evidence
+                  refs={f.evidence}
+                  compareNames={["name", "bank_holder"].includes(f.rule)}
+                  sourcePath={base + "/findings/" + f.id + "/sources"}
+                />
+                {f.history.map((h) => (
+                  <p key={h.seq}>
+                    {label(h.status)} · {h.reason} · {h.actor} ·{" "}
+                    {new Date(h.created_at).toLocaleString()}
+                  </p>
+                ))}
+                {selected &&
+                  !archived &&
+                  ["admin", "reviewer"].includes(role) &&
+                  !f.managed &&
+                  f.requires_review &&
+                  !["resolved", "dismissed"].includes(f.status) && (
+                    <form onSubmit={(e) => void review(e, f)}>
+                      <label>
+                        Review action
+                        <select name="status">
+                          <option value="acknowledged">Acknowledge</option>
+                          <option value="clarification_requested">
+                            Request clarification
+                          </option>
+                          <option value="dismissed">Dismiss</option>
+                          <option value="resolved">Resolve</option>
+                        </select>
+                      </label>
+                      <label>
+                        Reason or supporting information
+                        <input name="reason" required maxLength={500} />
+                      </label>
+                      <button disabled={busy}>Record review</button>
+                    </form>
+                  )}
+              </article>
+            ))}
         </>
       )}
     </section>

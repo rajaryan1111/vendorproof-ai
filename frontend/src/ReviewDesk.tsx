@@ -100,6 +100,7 @@ export function ReviewDesk({ letter }: { letter: string | null }) {
 function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verifiedVersion, setVerifiedVersion] = useState("");
   const active = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -112,6 +113,7 @@ function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
+    setVerifiedVersion("");
     setStatus(
       "Contacting the verification service. It may take a moment to wake up.",
     );
@@ -127,7 +129,7 @@ function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
       if (active.current !== controller) return;
       const matches =
         data.edition === current.id &&
-        data.version === packet.version &&
+        typeof data.version === "string" &&
         data.outcome === current.outcome &&
         data.explanation === current.explanation &&
         Array.isArray(data.citations) &&
@@ -140,11 +142,19 @@ function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
             entry?.value === ref.value
           );
         });
+      if (matches) setVerifiedVersion(data.version);
       setStatus(
         matches
           ? "Live result: " +
               data.explanation +
-              " Both citations match this file pair."
+              " Both citations match this file pair." +
+              (data.version === packet.version
+                ? ""
+                : " Live rules " +
+                  data.version +
+                  " · recorded rules " +
+                  packet.version +
+                  ".")
           : "The live result differs from the recorded case. Check both source PDFs before using either finding.",
       );
     } catch {
@@ -166,6 +176,43 @@ function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
         Run live verification
       </button>
       <p role="status">{status}</p>
+      {verifiedVersion && (
+        <a
+          download={"vendorproof-" + current.id + ".txt"}
+          href={
+            "data:text/plain;charset=utf-8," +
+            encodeURIComponent(
+              [
+                "VendorProof AI | Fictional supplier review",
+                letters[current.id] + " | " + verifiedVersion,
+                current.explanation,
+                "",
+                ...current.citations.map(
+                  (ref) =>
+                    ref.file +
+                    ".pdf · page " +
+                    ref.page +
+                    " · " +
+                    ref.method +
+                    "\n" +
+                    ref.before +
+                    ref.value +
+                    ref.after +
+                    "\nSHA-256 " +
+                    ref.sha256,
+                ),
+                "",
+                "Reviewer follow-up",
+                current.action,
+                "",
+                "This comparison covers supplied names only. Bank ownership and issuer authenticity require independent confirmation.",
+              ].join("\n"),
+            )
+          }
+        >
+          Download evidence note
+        </a>
+      )}
     </div>
   );
 }

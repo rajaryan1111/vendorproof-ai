@@ -24,6 +24,7 @@ from app.main import create_app
 from app.operations import probes
 from app.provision import provision
 from app.recovery import backup, db_params, digest, restore
+from evaluation.rehearsal import ORIGINALS, rehearsal_pdf
 from evaluation.v1.fixtures import make_pdf
 
 
@@ -78,7 +79,9 @@ def drill_databases(monkeypatch):
                 )
 
 
-@pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
+@pytest.mark.parametrize(
+    "width", [1440, 1280, 768, 390], ids=["wide", "desktop", "tablet", "mobile"]
+)
 def test_browser_workflow(tmp_path, drill_databases, width):
     backend = Path(__file__).resolve().parents[1]
     front = "http://localhost:55173"
@@ -228,33 +231,8 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 assert other.request.get(supplier_url).status == 404
                 verify = supplier_url + "/verification"
                 # Existing scan has already passed the Phase 2 browser assertions.
-                for n, (transcript, media) in enumerate(
-                    [
-                        (
-                            [
-                                "Company registration certificate\nLegal name: Synthetic Vale Pvt Ltd"
-                            ],
-                            ["native"],
-                        ),
-                        (
-                            [
-                                "Tax registration document\nRegistered business name: Synthetic Vale Private Limited"
-                            ],
-                            ["native"],
-                        ),
-                        (
-                            [
-                                "Bank verification letter\nAccount holder: Synthetic Rival Ltd"
-                            ],
-                            ["native"],
-                        ),
-                        (
-                            ["Insurance certificate\nExpiry date: 2020-01-01", "x"],
-                            ["native", "degraded"],
-                        ),
-                    ]
-                ):
-                    data = make_pdf({"pages": transcript, "media": media})
+                for n, filename in enumerate(ORIGINALS):
+                    data = rehearsal_pdf(filename)
                     uploaded = page.request.post(
                         supplier_url + "/documents",
                         headers={
@@ -460,14 +438,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                     {
                         "name": "corrected-bank.pdf",
                         "mimeType": "application/pdf",
-                        "buffer": make_pdf(
-                            {
-                                "pages": [
-                                    "Bank verification letter\nAccount holder: Synthetic Vale Private Limited"
-                                ],
-                                "media": ["native"],
-                            }
-                        ),
+                        "buffer": rehearsal_pdf("corrected-bank"),
                     }
                 )
                 page.get_by_label("Confirm corrected version").check()
@@ -503,6 +474,12 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 ).scroll_into_view_if_needed()
                 capture(reviewed, "comparison")
                 predecision = viewer.request.get(exception_url).json()
+                assert conflict["id"] in {
+                    item["id"]
+                    for item in page.request.get(
+                        supplier_url + "?workspace=true"
+                    ).json()["exceptions"]
+                }
                 assert (
                     predecision["status"] == "assigned"
                     and len(predecision["comparison"]["current"]) == 1

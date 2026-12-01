@@ -74,6 +74,8 @@ def guidance(rule, outcome, explanation):
         "missing_field",
     }:
         action = "Please clarify the applicable requirement or provide a clearer supporting document."
+    elif rule == "duplicate_document":
+        action = "Please provide an independent supporting document or clarify why the same file was supplied twice."
     elif rule == "bank_holder":
         action = "Please clarify the account holder name and provide supporting documentation."
     elif rule in {"name", "identifier", "address", "within_document"}:

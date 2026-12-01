@@ -83,7 +83,7 @@ def run_one(engine, settings, job_id=None):
             conn,
             """SELECT j.*,d.digest,d.scanned_digest,d.archived OR s.archived AS archived FROM processing_attempts j JOIN documents d ON d.id=j.document_id AND d.organization_id=j.organization_id
         JOIN suppliers s ON s.id=j.supplier_id AND s.organization_id=j.organization_id
-        WHERE j.state='queued' AND j.available_at<=now() AND j.implementation=:engine AND j.schema_version=:schema AND (CAST(:jid AS uuid) IS NULL OR j.id=:jid)
+        WHERE j.state='queued' AND j.available_at<=now() AND j.implementation IN ('local/1', :engine) AND j.schema_version=:schema AND (CAST(:jid AS uuid) IS NULL OR j.id=:jid)
         ORDER BY j.created_at LIMIT 1 FOR UPDATE OF j SKIP LOCKED""",
             jid=job_id,
             engine=ENGINE,
@@ -93,8 +93,9 @@ def run_one(engine, settings, job_id=None):
             return False
         query(
             conn,
-            "UPDATE processing_attempts SET state='processing',started_at=now() WHERE id=:id",
+            "UPDATE processing_attempts SET state='processing',implementation=:engine,started_at=now() WHERE id=:id",
             id=job.id,
+            engine=ENGINE,
         )
     try:
         if job.archived:

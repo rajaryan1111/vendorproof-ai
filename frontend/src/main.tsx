@@ -84,14 +84,27 @@ const router = createBrowserRouter([
           const q = params.get("q") || "",
             archived = params.get("archived") === "true" ? "true" : "false",
             page = Math.max(1, Number(params.get("page")) || 1);
+          const verification = params.get("verification") || "all";
+          const sort = params.get("sort") || "name";
+          const data = await api(
+            "/suppliers?" +
+              new URLSearchParams({
+                q,
+                archived,
+                verification,
+                sort,
+                paged: "true",
+                page: String(page),
+              }),
+          );
           return {
             q,
             archived,
             page,
-            rows: await api(
-              "/suppliers?" +
-                new URLSearchParams({ q, archived, page: String(page) }),
-            ),
+            sort,
+            verification,
+            rows: data.items,
+            hasNext: data.has_next,
           };
         },
       },
@@ -118,7 +131,7 @@ const router = createBrowserRouter([
           );
           const base = "/suppliers/" + params.id;
           const [s, docs] = await Promise.all([
-            api(base),
+            api(base + "?workspace=true"),
             api(base + "/documents?page=" + page),
           ]);
           return { s, docs, page };

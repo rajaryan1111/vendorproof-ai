@@ -1,5 +1,5 @@
 {
-  "rule_version": "verify/2",
+  "rule_version": "verify/3",
   "cases": 41,
   "target_outcome_errors": [],
   "per_rule": {
@@ -133,6 +133,6 @@
     39
   ],
   "review_findings_all_rules": 52,
-  "median_engine_ms": 0.0186,
-  "max_engine_ms": 5.7568
+  "median_engine_ms": 0.0174,
+  "max_engine_ms": 5.0299
 }

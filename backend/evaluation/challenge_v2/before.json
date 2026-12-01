@@ -1,0 +1,254 @@
+{
+  "dataset": "synthetic-challenge-v2",
+  "distinct_pdfs": 24,
+  "duplicate_copies": 1,
+  "extractor": "local/1",
+  "verifier": "verify/3",
+  "platform": "Darwin arm64",
+  "python": "3.14.0",
+  "pymupdf": "1.28.2",
+  "ocr": "tesseract 5.5.3",
+  "processing_failures": {},
+  "counts": {
+    "classification_correct": 18,
+    "slots": 200,
+    "predictions": 24,
+    "abstentions": 176,
+    "positive_slots": 42,
+    "exact": 22,
+    "normalized": 19,
+    "localized": 22,
+    "negative_slots": 158,
+    "spurious": 0,
+    "ocr_pages": 8,
+    "char_errors": 333,
+    "reference_chars": 642,
+    "word_errors": 113,
+    "reference_words": 80,
+    "correct_conflicts": 1
+  },
+  "classification_accuracy": 0.75,
+  "CER": 0.5187,
+  "WER": 1.4125,
+  "field_exact": 0.5238,
+  "field_normalized": 0.4524,
+  "literal_precision": 0.9167,
+  "literal_recall": 0.5238,
+  "absent_slot_false_positive_rate": 0.0,
+  "literal_false_negative_rate": 0.4762,
+  "evidence_localization": 0.5238,
+  "slot_abstention": 0.88,
+  "extraction_latency": {
+    "median_ms": 1.19,
+    "max_ms": 188.5
+  },
+  "per_document": {
+    "incorporation": {
+      "category": "registration",
+      "expected_category": "registration",
+      "exact": 3,
+      "annotated_values": 4
+    },
+    "gst": {
+      "category": "unknown",
+      "expected_category": "tax",
+      "exact": 0,
+      "annotated_values": 4
+    },
+    "bank_alias": {
+      "category": "bank",
+      "expected_category": "bank",
+      "exact": 3,
+      "annotated_values": 3
+    },
+    "bank_neighbor": {
+      "category": "bank",
+      "expected_category": "bank",
+      "exact": 2,
+      "annotated_values": 2
+    },
+    "tax_changed": {
+      "category": "tax",
+      "expected_category": "tax",
+      "exact": 2,
+      "annotated_values": 2
+    },
+    "scan": {
+      "category": "insurance",
+      "expected_category": "insurance",
+      "exact": 3,
+      "annotated_values": 3,
+      "char_edits": 0,
+      "word_edits": 0
+    },
+    "quarter_turn": {
+      "category": "unknown",
+      "expected_category": "bank",
+      "exact": 0,
+      "annotated_values": 2,
+      "char_edits": 75,
+      "word_edits": 28
+    },
+    "reverse_turn": {
+      "category": "unknown",
+      "expected_category": "registration",
+      "exact": 0,
+      "annotated_values": 2,
+      "char_edits": 89,
+      "word_edits": 33
+    },
+    "inverted": {
+      "category": "unknown",
+      "expected_category": "agreement",
+      "exact": 0,
+      "annotated_values": 2,
+      "char_edits": 73,
+      "word_edits": 11
+    },
+    "rotated_metadata": {
+      "category": "unknown",
+      "expected_category": "insurance",
+      "exact": 0,
+      "annotated_values": 2,
+      "char_edits": 73,
+      "word_edits": 29
+    },
+    "low_resolution": {
+      "category": "tax",
+      "expected_category": "tax",
+      "exact": 0,
+      "annotated_values": 2,
+      "char_edits": 4,
+      "word_edits": 3
+    },
+    "office_copy": {
+      "category": "unknown",
+      "expected_category": "insurance",
+      "exact": 0,
+      "annotated_values": 2,
+      "char_edits": 19,
+      "word_edits": 9
+    },
+    "unreadable": {
+      "category": "unknown",
+      "expected_category": "unknown",
+      "exact": 0,
+      "annotated_values": 0
+    },
+    "unsupported": {
+      "category": "unknown",
+      "expected_category": "unknown",
+      "exact": 0,
+      "annotated_values": 0
+    },
+    "competing_headings": {
+      "category": "unknown",
+      "expected_category": "unknown",
+      "exact": 0,
+      "annotated_values": 0
+    },
+    "missing": {
+      "category": "bank",
+      "expected_category": "bank",
+      "exact": 1,
+      "annotated_values": 1
+    },
+    "competing_values": {
+      "category": "tax",
+      "expected_category": "tax",
+      "exact": 0,
+      "annotated_values": 0
+    },
+    "two_pages": {
+      "category": "insurance",
+      "expected_category": "insurance",
+      "exact": 3,
+      "annotated_values": 3,
+      "char_edits": 0,
+      "word_edits": 0
+    },
+    "ambiguous_date": {
+      "category": "tax",
+      "expected_category": "tax",
+      "exact": 1,
+      "annotated_values": 1
+    },
+    "impossible_date": {
+      "category": "tax",
+      "expected_category": "tax",
+      "exact": 1,
+      "annotated_values": 1
+    },
+    "crossed_dates": {
+      "category": "insurance",
+      "expected_category": "insurance",
+      "exact": 2,
+      "annotated_values": 2
+    },
+    "unsupported_table": {
+      "category": "bank",
+      "expected_category": "bank",
+      "exact": 0,
+      "annotated_values": 2
+    },
+    "wrapped_address": {
+      "category": "registration",
+      "expected_category": "registration",
+      "exact": 0,
+      "annotated_values": 1
+    },
+    "masked_holder": {
+      "category": "bank",
+      "expected_category": "bank",
+      "exact": 1,
+      "annotated_values": 1
+    }
+  },
+  "packet_verification": {
+    "targets": 17,
+    "correct_outcomes": 14,
+    "misses": [
+      {
+        "documents": [
+          "incorporation",
+          "gst"
+        ],
+        "rule": "name",
+        "expected": "exact_match",
+        "observed": []
+      },
+      {
+        "documents": [
+          "gst",
+          "tax_changed"
+        ],
+        "rule": "identifier",
+        "expected": "conflict",
+        "observed": []
+      },
+      {
+        "documents": [
+          "quarter_turn"
+        ],
+        "rule": "requirement",
+        "expected": "received",
+        "observed": [
+          "unconfirmed"
+        ]
+      }
+    ],
+    "alert_confusion": {
+      "tn": 9,
+      "tp": 7,
+      "fn": 1
+    },
+    "precision": 1.0,
+    "recall": 0.875,
+    "false_positive_rate": 0.0,
+    "false_negative_rate": 0.125,
+    "verification_latency": {
+      "median_ms": 0.03,
+      "max_ms": 5.9
+    }
+  }
+}

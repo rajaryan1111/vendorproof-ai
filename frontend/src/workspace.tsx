@@ -7,6 +7,7 @@ import {
   useActionData,
   useLoaderData,
   useNavigation,
+  useNavigate,
   useOutletContext,
   useRouteError,
   useRevalidator,
@@ -16,10 +17,29 @@ import { EvidenceTrail } from "./EvidenceTrail";
 import { apiBase, readHealth } from "./api";
 import { Verification } from "./Verification";
 import { Processing } from "./Processing";
+import { DocumentUpload } from "./DocumentUpload";
 import { Dashboard } from "./Dashboard";
 
 type Account = { email: string; role: string; workspace: string };
+type Issue = {
+  id: string;
+  supplier: string;
+  rule: string;
+  outcome: string;
+  severity: string;
+};
 type Supplier = {
+  pending_issues?: number;
+  verification_status?: string;
+  missing_documents?: string[];
+  exceptions?: Issue[];
+  history?: {
+    key: string;
+    action: string;
+    actor: string;
+    created_at: string;
+    reason?: string;
+  }[];
   id: string;
   name: string;
   contact: string;
@@ -28,6 +48,7 @@ type Supplier = {
 };
 type Doc = { id: string; filename: string; bytes: number; status: string };
 type Overview = {
+  work_queue?: Issue[];
   total: number;
   active: number;
   archived: number;
@@ -108,8 +129,8 @@ function HostedAvailability({ parserReady }: { parserReady: boolean }) {
         <strong>VendorProof AI</strong>
         <h1 id="availability-title">Hosted workspace</h1>
         <p>
-          The public coverage check and sample verification run on this service. The private supplier
-          workflow is available locally.
+          The public coverage check and sample verification run on this service.
+          The private supplier workflow is available locally.
         </p>
         <dl className="availability-checks">
           <div>
@@ -163,7 +184,8 @@ function Offline() {
           Sign-in and document intake are unavailable until the secure workspace
           is connected.
         </p>
-        <a href="/coverage.html">Use the public coverage check</a>{" · "}
+        <a href="/coverage.html">Use the public coverage check</a>
+        {" · "}
         <Link to="/login" reloadDocument>
           Check connection again
         </Link>
@@ -293,6 +315,23 @@ export function Home() {
         ))}
       </div>
       <section>
+        <h2>Review next</h2>
+        {data.work_queue?.length ? (
+          <ul>
+            {data.work_queue.map((issue) => (
+              <li key={issue.id}>
+                <Link to={"/exceptions/" + issue.id}>
+                  {issue.supplier} · {issue.rule.replaceAll("_", " ")}
+                </Link>{" "}
+                · {issue.severity} priority
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No open findings from current runs.</p>
+        )}
+      </section>
+      <section>
         <h2>Recent supplier activity</h2>
         {data.recent.length ? (
           data.recent.map((r, i) => (
@@ -315,20 +354,28 @@ function writable(role: string) {
   return role === "admin" || role === "operator";
 }
 export function Directory() {
-  const { rows, q, archived, page } = useLoaderData() as {
-    rows: Supplier[];
-    q: string;
-    archived: string;
-    page: number;
-  };
+  const { rows, q, archived, page, verification, sort, hasNext } =
+    useLoaderData() as {
+      rows: Supplier[];
+      verification: string;
+      sort: string;
+      hasNext: boolean;
+      q: string;
+      archived: string;
+      page: number;
+    };
   const user = useOutletContext<Account>();
   const url = (n: number) =>
-    "?" + new URLSearchParams({ q, archived, page: String(n) });
+    "?" +
+    new URLSearchParams({ q, archived, verification, sort, page: String(n) });
   return (
     <>
       <h1>Supplier directory</h1>
       {writable(user.role) && <Link to="new">Create supplier</Link>}
-      <Form className="filters" key={q + archived}>
+      <Form
+        className="filters"
+        key={[q, archived, verification, sort].join("/")}
+      >
         <label>
           Search suppliers
           <input name="q" defaultValue={q} />
@@ -340,6 +387,23 @@ export function Directory() {
             <option value="true">Archived</option>
           </select>
         </label>
+        <label>
+          Verification
+          <select name="verification" defaultValue={verification}>
+            <option value="all">Any review status</option>
+            <option value="needs_review">Needs review</option>
+            <option value="not_evaluated">Awaiting first run</option>
+            <option value="no_open_issues">No open issues</option>
+          </select>
+        </label>
+        <label>
+          Sort by
+          <select name="sort" defaultValue={sort}>
+            <option value="name">Supplier name</option>
+            <option value="issues">Most open issues</option>
+            <option value="updated">Recent activity</option>
+          </select>
+        </label>
         <button>Filter</button>
       </Form>
       <section>
@@ -348,7 +412,7 @@ export function Directory() {
             <thead>
               <tr>
                 <th>Supplier</th>
-                <th>Contact</th>
+                <th>Review status</th>
               </tr>
             </thead>
             <tbody>
@@ -357,7 +421,10 @@ export function Directory() {
                   <td>
                     <Link to={s.id}>{s.name}</Link>
                   </td>
-                  <td>{s.contact || "—"}</td>
+                  <td>
+                    {s.verification_status?.replaceAll("_", " ")}
+                    {s.pending_issues ? " · " + s.pending_issues + " open" : ""}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -367,7 +434,7 @@ export function Directory() {
         )}
         <footer>
           {page > 1 && <Link to={url(page - 1)}>Previous</Link>} Page {page}{" "}
-          {rows.length === 20 && <Link to={url(page + 1)}>Next</Link>}
+          {hasNext && <Link to={url(page + 1)}>Next</Link>}
         </footer>
       </section>
     </>
@@ -423,6 +490,8 @@ export function Detail() {
     page: number;
   };
   const user = useOutletContext<Account>();
+  const refresh = useRevalidator();
+  const navigate = useNavigate();
   const edit = writable(user.role) && !s.archived;
   return (
     <>
@@ -448,9 +517,38 @@ export function Detail() {
           </Form>
         )}
       </section>
+      {!!s.exceptions?.length && (
+        <section>
+          <h2>Open decisions</h2>
+          <ul>
+            {s.exceptions.map((issue) => (
+              <li key={issue.id}>
+                <Link to={"/exceptions/" + issue.id}>
+                  {issue.rule.replaceAll("_", " ")} ·{" "}
+                  {issue.outcome.replaceAll("_", " ")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!!s.history?.length && (
+        <details>
+          <summary>Recent supplier history</summary>
+          <ol>
+            {s.history.map((event) => (
+              <li key={event.key}>
+                <strong>{event.action}</strong> · {event.actor} ·{" "}
+                {new Date(event.created_at).toLocaleString()}
+                {event.reason && <p>{event.reason}</p>}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
       {user.role === "admin" && !s.archived && (
         <EvidenceTrail
-          key={[s.id, ...docs.map(doc => doc.id)].join(":")}
+          key={[s.id, ...docs.map((doc) => doc.id)].join(":")}
           supplierId={s.id}
         />
       )}
@@ -510,31 +608,13 @@ export function Detail() {
           </footer>
         )}
         {edit && (
-          <Form method="post" encType="multipart/form-data">
-            <label>
-              PDF document (up to 5 MiB)
-              <input
-                type="file"
-                required
-                name="file"
-                accept="application/pdf,.pdf"
-              />
-            </label>
-            {docs.length > 0 && (
-              <label>
-                Document version
-                <select name="replaces">
-                  <option value="">New document</option>
-                  {docs.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      Replace {d.filename}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <Submit>Upload PDF</Submit>
-          </Form>
+          <DocumentUpload
+            key={s.id}
+            supplierId={s.id}
+            documents={docs}
+            onStored={() => void refresh.revalidate()}
+            onSignIn={() => void navigate("/login")}
+          />
         )}
       </section>
     </>

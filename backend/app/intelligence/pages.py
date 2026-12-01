@@ -5,20 +5,21 @@ import subprocess
 
 import pymupdf
 
-from .schema import Page, Segment
+from .schema import TITLES, Page, Segment
 
 
 class ProcessingError(Exception):
     """Only stable codes may cross the worker boundary."""
 
 
-def ocr(page, language, clip=None):
+def ocr(page, language, clip=None, angle=0):
     if not re.fullmatch("[a-zA-Z_]{2,24}(?:[+][a-zA-Z_]{2,24}){0,2}", language):
         raise ProcessingError("ocr_language_invalid")
     scale = min(2.5, 2200 / max(page.rect.width, page.rect.height, 1))
+    transform = pymupdf.Matrix(scale, scale).prerotate(angle)
     pix = page.get_pixmap(
         clip=clip,
-        matrix=pymupdf.Matrix(scale, scale),
+        matrix=transform,
         colorspace=pymupdf.csGRAY,
         alpha=False,
     )
@@ -51,17 +52,18 @@ def ocr(page, language, clip=None):
             (int(w["left"]), int(w["top"]), int(w["width"]), int(w["height"]))
             for w in words
         ]
-        bbox = (
-            (pix.x + min(b[0] for b in boxes)) / scale,
-            (pix.y + min(b[1] for b in boxes)) / scale,
-            (pix.x + max(b[0] + b[2] for b in boxes)) / scale,
-            (pix.y + max(b[1] + b[3] for b in boxes)) / scale,
+        bbox = pymupdf.Rect(
+            (pix.x + min(b[0] for b in boxes)),
+            (pix.y + min(b[1] for b in boxes)),
+            (pix.x + max(b[0] + b[2] for b in boxes)),
+            (pix.y + max(b[1] + b[3] for b in boxes)),
         )
+        original = bbox * ~transform
         lines.append(
             Segment(
                 text=" ".join(w["text"] for w in words),
                 method="ocr",
-                bbox=bbox,
+                bbox=(original.x0, original.y0, original.x1, original.y1),
                 confidence=sum(float(w["conf"]) for w in words) / len(words),
             )
         )
@@ -71,18 +73,43 @@ def ocr(page, language, clip=None):
 def read_pages(data, language):
     pages = []
     total = 0
+    # Bound extra OCR work across the whole document. A known heading must corroborate rotation.
+    rotation_budget = 3
+    headings = {title for titles in TITLES.values() for title in titles}
     try:
         with pymupdf.open(stream=data, filetype="pdf") as pdf:
             if pdf.needs_pass or not 1 <= len(pdf) <= 40:
                 raise ProcessingError("unsupported_pdf")
-            for number, page in enumerate(pdf, 1):
-                text = page.get_text(sort=True).strip()
-                segments = [Segment(method="native", text=text)] if text else []
+            for number in range(1, len(pdf) + 1):
+                page = pdf.load_page(number - 1)
+                extracted = page.get_text("text", sort=True)
+                if not isinstance(extracted, str):
+                    raise ProcessingError("pdf_read_failed")
+                text = extracted.strip()
+                segments = (
+                    [Segment(method="native", text=text, confidence=None)]
+                    if text
+                    else []
+                )
                 warning = None
                 if sum(ch.isalnum() for ch in text) < 12 or text.count("\ufffd") > max(
                     1, len(text) // 10
                 ):
                     extra = ocr(page, language)
+                    if (
+                        not text
+                        and extra
+                        and not any(s.text.casefold() in headings for s in extra)
+                        and sum(s.confidence or 0 for s in extra) / len(extra) < 75
+                    ):
+                        for angle in (90, 270, 180):
+                            if not rotation_budget:
+                                break
+                            rotation_budget -= 1
+                            retry = ocr(page, language, angle=angle)
+                            if any(s.text.casefold() in headings for s in retry):
+                                extra = retry
+                                break
                     segments += extra
                     if not extra:
                         warning = "unreadable_page" if not text else "sparse_text"

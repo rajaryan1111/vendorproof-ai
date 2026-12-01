@@ -305,7 +305,7 @@ function Sources({
             Document {r.document} · SHA-256 {r.digest}
             {r.page && " · page " + r.page}
             {r.field && " · " + label(r.field)}
-            {r.segment !== undefined && " · segment " + r.segment}
+            {r.segment !== undefined && " · segment " + (r.segment + 1)}
             {r.method && " · " + r.method}
             {r.attempt && " · attempt " + r.attempt}
             {sourcePath && r.segment !== undefined && (
@@ -699,25 +699,27 @@ export function ExceptionDetail() {
       <section>
         <h2>Review history</h2>
         {d.history.length === 0 && <p>No review events on this page.</p>}
-        {d.history.map((h) => (
-          <article className="vp-finding" key={h.seq}>
-            <strong>
-              {label(h.kind)} · {label(h.from_state || "prior review")} →{" "}
-              {label(h.status)}
-            </strong>
-            <p>
-              {h.actor_name} · {date(h.created_at)}
-              {h.kind === "assignment" &&
-                " · " + (h.assigned_to || "Unassigned")}
-            </p>
-            <p>{h.reason}</p>
-            {h.compared_run && (
+        <ol className="decision-history">
+          {d.history.map((h) => (
+            <li key={h.seq}>
+              <strong>
+                {label(h.kind)} · {label(h.from_state || "prior review")} →{" "}
+                {label(h.status)}
+              </strong>
               <p>
-                Run {h.compared_run} · Document {h.correction_doc}
+                {h.actor_name} · {date(h.created_at)}
+                {h.kind === "assignment" &&
+                  " · " + (h.assigned_to || "Unassigned")}
               </p>
-            )}
-          </article>
-        ))}
+              <p>{h.reason}</p>
+              {h.compared_run && (
+                <p>
+                  Run {h.compared_run} · Document {h.correction_doc}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
       </section>
       <footer>
         {d.page > 1 && <Link to={"?page=" + (d.page - 1)}>Newer history</Link>}

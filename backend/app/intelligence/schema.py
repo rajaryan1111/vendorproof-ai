@@ -7,31 +7,47 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SCHEMA = "fields/1"
-ENGINE = "local/1"
+ENGINE = "local/2"
 Category = Literal["registration", "tax", "bank", "insurance", "agreement", "unknown"]
 TITLES = {
     "registration": (
         "company registration certificate",
         "certificate of incorporation",
     ),
-    "tax": ("tax registration document", "tax registration certificate"),
+    "tax": (
+        "tax registration document",
+        "tax registration certificate",
+        "gst registration certificate",
+    ),
     "bank": ("bank verification document", "bank verification letter"),
     "insurance": ("insurance certificate", "certificate of insurance"),
     "agreement": ("supplier agreement", "supply agreement"),
 }
 COMMON = {
     "legal_name": ("legal company name", "legal name", "company name"),
-    "trading_name": ("trading name",),
+    "trading_name": (
+        "trading name",
+        "trade name",
+    ),
     "registered_address": ("registered address", "registered office"),
     "registration_number": ("registration number", "registration identifier"),
     "document_date": ("document date",),
     "issuing_authority": ("issuing authority",),
 }
 FIELDS = {
-    "registration": {"incorporation_date": ("incorporation date",)},
+    "registration": {
+        "incorporation_date": ("incorporation date",),
+        "registration_number": (
+            *COMMON["registration_number"],
+            "corporate identity number",
+        ),
+    },
     "tax": {
-        "tax_id": ("tax registration identifier", "tax id"),
-        "business_name": ("registered business name",),
+        "tax_id": ("tax registration identifier", "tax id", "gstin"),
+        "business_name": (
+            "registered business name",
+            "legal name of business",
+        ),
         "issue_date": ("issue date",),
         "expiry_date": ("expiry date", "valid until"),
     },
@@ -119,7 +135,7 @@ class Report(Strict):
     document_id: UUID
     version_digest: str = Field(pattern="^[a-f0-9]{64}$")
     schema_version: Literal["fields/1"] = SCHEMA
-    implementation: Literal["local/1"] = ENGINE
+    implementation: Literal["local/1", "local/2"] = ENGINE
     review_status: Literal["needs_review"] = "needs_review"
     pages: list[Page]
     classification: Classification

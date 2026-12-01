@@ -102,3 +102,13 @@ Revision 005 adds scan-digest attestation, delayed job availability, the request
 ## Personal deployment validation
 
 Vercel serves the production SPA with an optional same-origin external API rewrite. Render's free Docker entry point runs the production parser probe without registering workspace routes. The production application and worker still require the Linux preflight and a shared private volume. Migration 006 records administrator changes to workspace membership access and role in append-only history. See [cloud deployment](deploy/CLOUD.md).
+
+## Hackathon review flow
+
+| Surface | Inputs | Execution and persistence |
+|---|---|---|
+| Vercel public desk | Bundled fictional PDFs and a selected letter edition | Render reruns extraction and name comparison on fixed transcripts. The browser checks matching excerpts, page numbers and digests before offering a text evidence note. |
+| Public coverage tool | Four calendar dates | A stateless same-origin API request returns the uncovered interval. |
+| Private workspace | Authenticated tenant, versioned PDF and configured requirements | PostgreSQL records processing attempts, immutable findings, corrections and human decisions. Private objects stay inside the configured storage boundary. |
+
+The private directory and dashboard derive open work from the latest run plus older unresolved cases with a recorded reviewer action. Search, filtering and ordering run inside the organization boundary. The checklist retains historical missing requirements after a review is closed. The name verifier groups identical file digests before comparison. The OCR worker can process queued local/1 attempts with local/2 and records the new implementation when claiming them. Completed reports retain their original version.

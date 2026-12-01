@@ -83,3 +83,17 @@ DocILE covers layout and field localization on business documents such as invoic
 For a pilot, sample permissioned supplier packets across issuers, templates, languages and scan quality. Have reviewers label the relevant page and value, including unreadable or withheld values. Reserve entire suppliers and templates for a held-out evaluation. Compare the current pipeline with any candidate model on wrong positive matches, exact-source recovery, retrieval coverage and abstentions. Time the same review tasks with and without the evidence trail, counterbalancing task order. Real-world accuracy and reviewer time savings remain unmeasured.
 
 The verify/2 challenge includes literal placeholders, explicit redactions, masked suffixes and legitimate company names that contain similar words. Replaying the same 12 labeled pairs on the previous revision and the new revision gave 4/12 and 12/12 expected outcomes respectively. This targeted regression set is intentionally enriched with failure cases. A matched name does not establish ownership of an account. The corpus does not test document authenticity or arbitrary masking conventions.
+
+## Challenge evaluation
+
+The development challenge comprises 24 generated PDFs and one byte-identical copy, 42 annotated present fields, 158 negative slots, eight raster pages and 17 packet targets. The separate earlier 11-document evaluation remains available. Compare [before](backend/evaluation/challenge_v2/before.json) and [after](backend/evaluation/challenge_v2/results.json) with `python -m evaluation.challenge_v2.measure` from the backend.
+
+| Measure | local/1 | local/2 |
+|---|---:|---:|
+| Document class | 18/24 | 23/24 |
+| Exact field and correct source | 22/42 | 35/42 |
+| Character error rate on raster pages | 51.87% | 3.58% |
+| Word error rate on raster pages | 141.25% | 15.00% |
+| Target packet outcome with verify/3 | 14/17 | 17/17 |
+
+Insertions can push word error rate over 100%. These paired measurements isolate the extractor change with the same verification rules. Cases informed development and are synthetic. Wrapped addresses, unsupported tables and low-resolution identifier characters still need review. Local/2 allows three additional orientation attempts per document and accepts a rotated reading only when a known heading is recovered. No model was trained. The next meaningful evaluation needs separately labeled, consented examples from unseen suppliers and an independent reviewer.

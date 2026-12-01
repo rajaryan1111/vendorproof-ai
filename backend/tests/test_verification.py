@@ -97,3 +97,23 @@ def test_placeholder_pair(left, right, expected):
     (row,) = [r for r in rows if r["rule"] == "bank_holder"]
     assert row["outcome"] == expected
     assert [ref["original"] for ref in row["evidence"]] == [left, right]
+
+
+def test_repeated_uploads_cannot_corroborate_each_other():
+    registration = (
+        "Company registration certificate\nLegal name: Orchid Metal Works Ltd"
+    )
+    bank = "Bank verification letter\nAccount holder: Orchid Metal Works Ltd"
+    docs, policy = inputs({"docs": [registration, registration, registration, bank]})
+    rows = evaluate(docs[:3], policy, date(2026, 11, 24))[2]
+    assert not any(r["outcome"] == "exact_match" for r in rows)
+    (duplicate,) = [r for r in rows if r["rule"] == "duplicate_document"]
+    assert {r["document"] for r in duplicate["evidence"]} == {d.id for d in docs[:3]}
+    assert duplicate["requires_review"]
+    assert any(
+        r["rule"] == "comparison" and r["outcome"] == "insufficient" for r in rows
+    )
+    rows = evaluate(docs, policy, date(2026, 11, 24))[2]
+    matches = [r for r in rows if r["outcome"] == "exact_match"]
+    assert len(matches) == 1 and matches[0]["rule"] == "bank_holder"
+    assert len({r["digest"] for r in matches[0]["evidence"]}) == 2

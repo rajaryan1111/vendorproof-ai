@@ -71,3 +71,40 @@ it("keeps the recorded result available if the live verification service is down
     expect.objectContaining({ credentials: "omit", cache: "no-store" }),
   );
 });
+
+it("exports a cited handoff only after both live sources agree", async () => {
+  const packet = (await import("./demoPacket.json")).default;
+  const row = packet.cases[0];
+  const live = {
+    edition: row.id,
+    version: "verify/2",
+    outcome: row.outcome,
+    explanation: row.explanation,
+    citations: row.citations.map((r) => ({
+      digest: r.sha256,
+      page: r.page,
+      value: r.value,
+    })),
+  };
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json(live))
+    .mockResolvedValueOnce(Response.json({ ...live, citations: [] }));
+  vi.stubGlobal("fetch", fetch);
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Flag a mismatch" }));
+  const button = screen.getByRole("button", { name: "Run live verification" });
+  fireEvent.click(button);
+  const link = await screen.findByRole("link", {
+    name: "Download evidence note",
+  });
+  expect(decodeURIComponent(link.getAttribute("href")!)).toContain(
+    row.citations[0].sha256,
+  );
+  expect(screen.getByText(/Live rules verify\/2/)).toBeTruthy();
+  fireEvent.click(button);
+  await screen.findByText(/differs from the recorded case/);
+  expect(
+    screen.queryByRole("link", { name: "Download evidence note" }),
+  ).toBeNull();
+});

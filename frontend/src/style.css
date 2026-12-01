@@ -680,3 +680,8 @@ form button[name="action"][value="remove"] {
 
 .live-review { margin-top: 0.8rem; }
 .live-review p:empty { margin: 0; }
+
+.upload-zone { display: grid; gap: .5rem; padding: 1rem; border: 1px dashed currentColor; border-radius: .4rem; }
+
+.decision-history { list-style: none; padding-inline-start: 1rem; border-inline-start: 2px solid var(--color-line); }
+.decision-history li { padding: .65rem 0; overflow-wrap: anywhere; }

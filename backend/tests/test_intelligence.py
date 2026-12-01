@@ -78,3 +78,25 @@ def test_parser_and_ocr_errors(monkeypatch):
     monkeypatch.setenv("PATH", "/nonexistent")
     with pytest.raises(ProcessingError, match="ocr_unavailable"):
         read_pages(make_pdf(CASES[1]), "eng")
+
+
+@pytest.mark.parametrize("fixture", ["quarter_turn", "reverse_turn", "inverted"])
+def test_rotated_challenge_recovers_cited_field(fixture):
+    from evaluation.challenge_v2.corpus import DOCUMENTS
+    from evaluation.challenge_v2.fixtures import make_pdf as render
+
+    category, pages, fields = DOCUMENTS[fixture]
+    pdf = render(pages)
+    result = build_report(
+        uuid4(), hashlib.sha256(pdf).hexdigest(), read_pages(pdf, "eng")
+    )
+    assert result.classification.category == category
+    field, (_, literal, *_) = next(iter(fields.items()))
+    candidate = next(c for c in result.candidates if c.key == field)
+    assert candidate.value == literal
+    ref = candidate.source
+    segment = result.pages[ref.page - 1].segments[ref.segment]
+    assert segment.text[ref.start : ref.end] == literal and segment.method == "ocr"
+    x0, y0, x1, y1 = segment.bbox
+    width, height = (540, 720) if fixture == "inverted" else (720, 540)
+    assert 0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height

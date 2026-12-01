@@ -17,7 +17,7 @@ from .normalize import (
     placeholder,
 )
 
-VERSION = "verify/2"
+VERSION = "verify/3"
 ALIASES = {
     "private limited": "private limited",
     "pvt ltd": "private limited",
@@ -281,7 +281,9 @@ def evaluate(docs, policy, today):
     groups = defaultdict(list)
     results = []
     inventory = []
+    copies = defaultdict(list)
     for doc in docs:
+        copies[doc.digest].append(doc.ref())
         category, rows = inspect_document(doc, policy, today, groups)
         inventory.append(
             {
@@ -296,9 +298,31 @@ def evaluate(docs, policy, today):
             }
         )
         results += rows
+    for versions in copies.values():
+        if len(versions) > 1:
+            results.append(
+                finding(
+                    "duplicate_document",
+                    "duplicate",
+                    "These active document versions contain identical bytes. Request an independent source if it is required.",
+                    versions,
+                )
+            )
     for (kind, _namespace), refs in groups.items():
-        for left, right in combinations(refs, 2):
-            if left["document"] == right["document"]:
+        # A second upload of the same evidence must not multiply positive matches
+        # or conflicts. Retain differing OCR readings for human inspection.
+        independent = {}
+        for ref in refs:
+            key = (
+                ref["digest"],
+                ref["field"],
+                ref["original"],
+                ref["normalized"],
+                ref["method"],
+            )
+            independent.setdefault(key, ref)
+        for left, right in combinations(independent.values(), 2):
+            if left["digest"] == right["digest"]:
                 continue
             rule = (
                 "bank_holder"
@@ -331,7 +355,7 @@ def evaluate(docs, policy, today):
                 "conflict": "The two cited values differ after normalization. Inspect both originals.",
             }[outcome]
             results.append(finding(rule, outcome, explanation, [left, right]))
-    if not any(len({r["document"] for r in refs}) >= 2 for refs in groups.values()):
+    if not any(len({r["digest"] for r in refs}) >= 2 for refs in groups.values()):
         results.append(
             finding(
                 "comparison",

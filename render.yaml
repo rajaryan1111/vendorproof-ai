@@ -4,7 +4,7 @@ services:
     name: vendorproof-runtime-check
     runtime: docker
     plan: free
-    branch: feat/final-deployment-and-product-polish
+    branch: codex/hackathon-transformation
     rootDir: backend
     dockerfilePath: ./Dockerfile.check
     dockerContext: .

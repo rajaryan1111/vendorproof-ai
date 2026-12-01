@@ -9,6 +9,8 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from .intelligence.child import isolated_command
+from .public_coverage import router as public_coverage_router
+from .public_review import router as public_review_router
 
 
 @asynccontextmanager
@@ -30,6 +32,8 @@ async def lifespan(app):
 
 
 app = FastAPI(openapi_url=None, lifespan=lifespan)
+app.include_router(public_coverage_router)
+app.include_router(public_review_router)
 headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 
 

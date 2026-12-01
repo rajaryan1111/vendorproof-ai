@@ -53,3 +53,21 @@ it("preserves shared links to earlier examples and the local tour", () => {
     "/demo/dashboard.jpg",
   );
 });
+
+it("keeps the recorded result available if the live verification service is down", async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 503 }));
+  vi.stubGlobal("fetch", fetch);
+  open("/demo?letter=pending");
+  fireEvent.click(
+    screen.getByRole("button", { name: "Request the missing name" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Run live verification" }),
+  );
+  await screen.findByText(/Live verification unavailable/);
+  expect(screen.getByText("Account holder unconfirmed")).toBeTruthy();
+  expect(fetch).toHaveBeenCalledWith(
+    expect.stringMatching(/\/public\/review\/pending$/),
+    expect.objectContaining({ credentials: "omit", cache: "no-store" }),
+  );
+});

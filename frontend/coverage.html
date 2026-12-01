@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Check whether a supplier’s insurance dates cover a planned job, or review a fictional supplier file with cited evidence."
+    />
+    <title>VendorProof AI · Supplier checks</title>
+    <link rel="stylesheet" href="/coverage.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span class="brand">VendorProof AI</span>
+        <nav aria-label="Public tools">
+          <a href="#period">Coverage check</a
+          ><a href="/demo">Supplier review desk&nbsp; →</a>
+        </nav>
+      </header>
+      <div class="intro">
+        <p class="eyebrow">Supplier onboarding / Insurance</p>
+        <h1>Will the cover last<br />through the job?</h1>
+        <p>
+          Compare the dates on a certificate with the planned work. Find the
+          first day that falls outside the policy before the supplier starts.
+        </p>
+      </div>
+      <form id="period" action="/api/v1/public/coverage" method="get">
+        <div class="dates">
+          <fieldset>
+            <legend>Insurance certificate</legend>
+            <label
+              >Policy starts<input required type="date" name="policy_start"
+            /></label>
+            <label
+              >Policy ends<input required type="date" name="policy_end"
+            /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Scheduled work</legend>
+            <label
+              >Work starts<input required type="date" name="work_start"
+            /></label>
+            <label
+              >Work ends<input required type="date" name="work_end"
+            /></label>
+          </fieldset>
+        </div>
+        <div class="actions">
+          <button type="submit">Check work dates</button
+          ><button class="sample" type="button" id="sample" hidden>
+            Try sample dates
+          </button>
+        </div>
+        <p class="note">
+          Only these four dates are sent. Start and end dates both count.
+        </p>
+      </form>
+      <div id="feedback" role="status" aria-live="polite"></div>
+      <footer>
+        <div>
+          <strong>Review a supplier file</strong>
+          <p>
+            Inspect a registration and a bank letter, compare names and open the
+            cited pages.
+          </p>
+        </div>
+        <a href="/demo">Open the review desk →</a>
+      </footer>
+    </main>
+    <script type="module" src="/src/coverage.ts"></script>
+  </body>
+</html>

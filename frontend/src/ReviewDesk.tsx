@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { apiBase } from "./api";
 import { CitedName } from "./CitedName";
 import { EvidenceTrail } from "./EvidenceTrail";
 import packet from "./demoPacket.json";
@@ -96,6 +97,79 @@ export function ReviewDesk({ letter }: { letter: string | null }) {
   );
 }
 
+function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      active.current?.abort();
+      active.current = null;
+    },
+    [],
+  );
+  async function run() {
+    const controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    setStatus(
+      "Contacting the verification service. It may take a moment to wake up.",
+    );
+    const timeout = setTimeout(() => controller.abort(), 90000);
+    try {
+      const response = await fetch(apiBase + "/public/review/" + current.id, {
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!response.ok) throw Error("unavailable");
+      const data = await response.json();
+      if (active.current !== controller) return;
+      const matches =
+        data.edition === current.id &&
+        data.version === packet.version &&
+        data.outcome === current.outcome &&
+        data.explanation === current.explanation &&
+        Array.isArray(data.citations) &&
+        data.citations.length === current.citations.length &&
+        current.citations.every((ref, i) => {
+          const entry = data.citations[i];
+          return (
+            entry?.digest === ref.sha256 &&
+            entry?.page === ref.page &&
+            entry?.value === ref.value
+          );
+        });
+      setStatus(
+        matches
+          ? "Live result: " +
+              data.explanation +
+              " Both citations match this file pair."
+          : "The live result differs from the recorded case. Check both source PDFs before using either finding.",
+      );
+    } catch {
+      if (active.current === controller)
+        setStatus(
+          "Live verification unavailable. The recorded finding is shown above. You can retry.",
+        );
+    } finally {
+      clearTimeout(timeout);
+      if (active.current === controller) {
+        active.current = null;
+        setBusy(false);
+      }
+    }
+  }
+  return (
+    <div className="live-review">
+      <button type="button" disabled={busy} onClick={() => void run()}>
+        Run live verification
+      </button>
+      <p role="status">{status}</p>
+    </div>
+  );
+}
+
 function CaseReview({ current }: { current: (typeof packet.cases)[number] }) {
   const [choice, setChoice] = useState("");
   const caseCalls =
@@ -175,6 +249,7 @@ function CaseReview({ current }: { current: (typeof packet.cases)[number] }) {
                 <strong>Next step</strong> · {current.action}
               </p>
               <small>Your call: {choice}</small>
+              <LiveReview current={current} />
             </div>
           )}
         </div>
@@ -185,7 +260,9 @@ function CaseReview({ current }: { current: (typeof packet.cases)[number] }) {
         <p>
           Each letter was paired with the same registration PDF and processed
           locally. This desk replays the saved <code>{packet.version}</code>{" "}
-          finding. The scanned letter is an image of the original letter.
+          finding. Run live verification to extract and compare the fields again
+          on the server using the fixed page transcripts. OCR was performed
+          locally on the scanned copy.
         </p>
         <p>
           A fingerprint check downloads the two public PDFs and compares their

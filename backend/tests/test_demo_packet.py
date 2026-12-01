@@ -26,3 +26,28 @@ def test_published_cases_match_pdf_bytes_and_engine(tmp_path):
         assert case["citations"][1]["method"] == (
             "ocr" if case["id"] == "scan" else "native"
         )
+
+
+def test_public_backend_runs_the_verifier_against_published_sources():
+    from fastapi.testclient import TestClient
+
+    from app.platform_check import app
+
+    packet = json.loads(SNAPSHOT.read_text())
+    client = TestClient(app)
+    for case in packet["cases"]:
+        response = client.get("/api/v1/public/review/" + case["id"])
+        assert response.headers["Cache-Control"] == "no-store"
+        body = response.json()
+        assert (
+            body["version"],
+            body["edition"],
+            body["outcome"],
+            body["explanation"],
+        ) == (packet["version"], case["id"], case["outcome"], case["explanation"])
+        assert body["citations"] == [
+            {"digest": r["sha256"], "page": r["page"], "value": r["value"]}
+            for r in case["citations"]
+        ]
+    assert client.get("/api/v1/public/review/anything").status_code == 404
+    assert client.post("/api/v1/public/review/original").status_code == 503

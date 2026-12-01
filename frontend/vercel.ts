@@ -8,8 +8,9 @@ export const config = {
   installCommand: "npm ci",
   buildCommand: "npm run build",
   outputDirectory: "dist",
-  redirects: [{ source: "/", destination: "/demo", permanent: false }],
+
   rewrites: [
+    { source: "/", destination: "/coverage.html" },
     ...(origin
       ? [{ source: "/api/:path*", destination: origin + "/api/:path*" }]
       : []),

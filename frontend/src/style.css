@@ -677,3 +677,6 @@ form button[name="action"][value="remove"] {
     gap: 0.35rem;
   }
 }
+
+.live-review { margin-top: 0.8rem; }
+.live-review p:empty { margin: 0; }

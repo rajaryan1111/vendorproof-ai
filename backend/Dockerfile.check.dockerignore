@@ -3,3 +3,4 @@
 !uv.lock
 !app/
 !app/**/*.py
+!app/demo_pages.json

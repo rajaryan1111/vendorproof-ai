@@ -1,0 +1,173 @@
+{
+  "registration": {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "digest": "6ade89fcd7fe4de966e67901351a0214ce18e9ccc1e30551a28f1869dd5a23f3",
+    "pages": [
+      {
+        "number": 1,
+        "segments": [
+          {
+            "method": "native",
+            "text": "VENDORPROOF   / FICTIONAL SUPPLIER FILE\n\n\nCompany registration certificate\n\n\nLegal name: Orchid Metal Works Ltd\n\nIssuing authority: Sample Registry\n\n\n\n\n\nIssued for the VendorProof supplier review exercise.\nNames and records in this packet are fictional.\n\n\n\n\n\nDEMONSTRATION COPY                                                   1 / 1",
+            "bbox": null,
+            "confidence": null
+          }
+        ],
+        "characters": 333,
+        "words": 38,
+        "warning": null
+      }
+    ]
+  },
+  "original": {
+    "id": "00000000-0000-0000-0000-000000000002",
+    "digest": "c8f46394d105d17f91a6a1be4bd4e456988d27f899e070d223eba1517459b3f0",
+    "pages": [
+      {
+        "number": 1,
+        "segments": [
+          {
+            "method": "native",
+            "text": "VENDORPROOF   / FICTIONAL SUPPLIER FILE\n\n\nBank verification letter\n\n\nAccount holder: Orchid Metal Trading Ltd\n\nBank name: Sample Clearing Bank\n\n\n\n\n\nIssued for the VendorProof supplier review exercise.\nNames and records in this packet are fictional.\n\n\n\n\n\nDEMONSTRATION COPY                                                   1 / 1",
+            "bbox": null,
+            "confidence": null
+          }
+        ],
+        "characters": 328,
+        "words": 39,
+        "warning": null
+      }
+    ]
+  },
+  "scan": {
+    "id": "00000000-0000-0000-0000-000000000003",
+    "digest": "e1d835b8860027177218f3e38ff7d5c6787e685f793350c60a31bdb87dd1b0a7",
+    "pages": [
+      {
+        "number": 1,
+        "segments": [
+          {
+            "method": "ocr",
+            "text": "VENDORPROOF / FICTIONAL SUPPLIER FILE",
+            "bbox": [
+              44.4,
+              46.4,
+              272.0,
+              54.4
+            ],
+            "confidence": 93.30530999999999
+          },
+          {
+            "method": "ocr",
+            "text": "Bank verification letter",
+            "bbox": [
+              44.4,
+              128.0,
+              285.2,
+              146.4
+            ],
+            "confidence": 96.74533066666667
+          },
+          {
+            "method": "ocr",
+            "text": "Account holder: Orchid Metal Trading Ltd",
+            "bbox": [
+              44.4,
+              193.2,
+              359.6,
+              208.4
+            ],
+            "confidence": 96.35702916666666
+          },
+          {
+            "method": "ocr",
+            "text": "Bank name: Sample Clearing Bank",
+            "bbox": [
+              44.8,
+              230.4,
+              246.0,
+              242.8
+            ],
+            "confidence": 96.285324
+          },
+          {
+            "method": "ocr",
+            "text": "Issued for the VendorProof supplier review exercise.",
+            "bbox": [
+              45.2,
+              346.0,
+              321.2,
+              357.6
+            ],
+            "confidence": 94.39596242857144
+          },
+          {
+            "method": "ocr",
+            "text": "Names and records in this packet are fictional.",
+            "bbox": [
+              44.8,
+              366.0,
+              289.2,
+              377.6
+            ],
+            "confidence": 96.7777415
+          },
+          {
+            "method": "ocr",
+            "text": "DEMONSTRATION COPY VA",
+            "bbox": [
+              44.8,
+              535.6,
+              462.4,
+              543.2
+            ],
+            "confidence": 74.00114
+          }
+        ],
+        "characters": 252,
+        "words": 37,
+        "warning": null
+      }
+    ]
+  },
+  "corrected": {
+    "id": "00000000-0000-0000-0000-000000000004",
+    "digest": "5b21ed27e764af1c20a6614364d18f6ae63b9e1bfd3ce2bd7d4fc391e1fa5b63",
+    "pages": [
+      {
+        "number": 1,
+        "segments": [
+          {
+            "method": "native",
+            "text": "VENDORPROOF   / FICTIONAL SUPPLIER FILE\n\n\nBank verification letter\n\n\nAccount holder: Orchid Metal Works Ltd\n\nBank name: Sample Clearing Bank\n\n\n\n\n\nIssued for the VendorProof supplier review exercise.\nNames and records in this packet are fictional.\n\n\n\n\n\nDEMONSTRATION COPY                                                   1 / 1",
+            "bbox": null,
+            "confidence": null
+          }
+        ],
+        "characters": 326,
+        "words": 39,
+        "warning": null
+      }
+    ]
+  },
+  "pending": {
+    "id": "00000000-0000-0000-0000-000000000005",
+    "digest": "1ea9d2bed5f35394718ca81f2c49c6fbf67ca7c28d29a5c283c9272fa93cc3eb",
+    "pages": [
+      {
+        "number": 1,
+        "segments": [
+          {
+            "method": "native",
+            "text": "VENDORPROOF   / FICTIONAL SUPPLIER FILE\n\n\nBank verification letter\n\n\nAccount holder: TBC\n\nBank name: Sample Clearing Bank\n\n\n\n\n\nIssued for the VendorProof supplier review exercise.\nNames and records in this packet are fictional.\n\n\n\n\n\nDEMONSTRATION COPY                                                   1 / 1",
+            "bbox": null,
+            "confidence": null
+          }
+        ],
+        "characters": 307,
+        "words": 36,
+        "warning": null
+      }
+    ]
+  }
+}

@@ -15,6 +15,10 @@ Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). 
 
 The **Incomplete letter** is a fourth case. Its account holder reads **TBC**. Choose **Request the missing name**, then open **Find source passages → Bank details** to inspect the exact page.
 
+## Run a live public check
+
+Open the [public homepage](https://vendorproof-ai-frontend.vercel.app/), choose **Try sample dates → Check work dates**, then change the job end date. The API calculates the gap on each submission. On the review desk, choose a finding and select **Run live verification** to check both cited excerpts against a new server run on the fictional page transcripts.
+
 ## Show the real workflow on your laptop
 
 Start the local API, frontend, PostgreSQL and OCR worker using the [local setup](README.md#run-locally). Sign in as the local demonstration administrator before you connect the projector. Keep credentials off the projected screen.

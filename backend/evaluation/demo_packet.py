@@ -18,7 +18,7 @@ PACKET = FRONTEND / "public/demo/packet"
 SNAPSHOT = FRONTEND / "src/demoPacket.json"
 
 
-def run_packet(directory=PACKET):
+def extract_packet(directory=PACKET):
     documents = {}
     for index, name in enumerate(
         ("registration", "original", "scan", "corrected", "pending"), 1
@@ -29,6 +29,11 @@ def run_packet(directory=PACKET):
         report = build_report(key, digest, read_pages(data, "eng"))
         documents[name] = Document(str(key), digest, None, "needs_review", report)
 
+    return documents
+
+
+def run_packet(directory=PACKET):
+    documents = extract_packet(directory)
     cases = []
     for name in ("original", "scan", "corrected", "pending"):
         pair = [documents["registration"], documents[name]]

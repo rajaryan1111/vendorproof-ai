@@ -111,6 +111,7 @@ export function PublicDemo() {
       <header className="demo-masthead">
         <strong>VendorProof AI</strong>
         <nav aria-label="Public demo">
+          <a href="/coverage.html">Coverage check</a>
           <Link to="/demo" aria-current={view === "desk" ? "page" : undefined}>
             Review desk
           </Link>

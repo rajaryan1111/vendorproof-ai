@@ -108,7 +108,7 @@ function HostedAvailability({ parserReady }: { parserReady: boolean }) {
         <strong>VendorProof AI</strong>
         <h1 id="availability-title">Hosted workspace</h1>
         <p>
-          This deployment runs connection and security checks. The full supplier
+          The public coverage check and sample verification run on this service. The private supplier
           workflow is available locally.
         </p>
         <dl className="availability-checks">
@@ -131,7 +131,7 @@ function HostedAvailability({ parserReady }: { parserReady: boolean }) {
         <ul>
           <li>Workspace sign-in and supplier records</li>
           <li>Private PDF uploads, storage and downloads</li>
-          <li>OCR, document verification and exception review</li>
+          <li>Private OCR, document verification and exception review</li>
         </ul>
         <p>Private files and credentials stay out of this deployment.</p>
         <footer>
@@ -142,6 +142,7 @@ function HostedAvailability({ parserReady }: { parserReady: boolean }) {
           >
             Check again
           </button>
+          <a href="/coverage.html">Check work dates</a>
           <Link to="/demo">Explore public demo</Link>
           <a href="https://github.com/rajaryan1111/vendorproof-ai/blob/feat/final-deployment-and-product-polish/README.md#run-locally">
             Local setup guide
@@ -162,6 +163,7 @@ function Offline() {
           Sign-in and document intake are unavailable until the secure workspace
           is connected.
         </p>
+        <a href="/coverage.html">Use the public coverage check</a>{" · "}
         <Link to="/login" reloadDocument>
           Check connection again
         </Link>

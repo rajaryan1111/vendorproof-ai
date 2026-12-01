@@ -1,0 +1,166 @@
+:root {
+  color-scheme: light;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+  color: #172c27;
+  background: #f6f8f5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 65rem;
+  margin: auto;
+  padding: 0 clamp(1rem, 4vw, 3rem) 3rem;
+}
+header,
+footer,
+nav,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+header {
+  padding: 1rem 0;
+  border-bottom: 2px solid #254c41;
+}
+.brand {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  font-size: 1.3rem;
+}
+a {
+  color: #1b554a;
+  text-underline-offset: 0.22em;
+}
+nav a {
+  font-size: 0.92rem;
+}
+p {
+  margin: 0.45rem 0;
+  max-width: 66ch;
+}
+.intro {
+  padding: clamp(1.5rem, 4vw, 3rem) 0 1.4rem;
+}
+.eyebrow,
+.note {
+  font-size: 0.85rem;
+  color: #4d6158;
+}
+h1,
+legend,
+footer strong,
+h2 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+h1 {
+  margin: 0.4rem 0 0.8rem;
+  font-size: clamp(2.6rem, 6vw, 4.4rem);
+  line-height: 1.01;
+  letter-spacing: -0.048em;
+}
+form,
+article {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: #fffdf7;
+  border: 1px solid #c5cec5;
+  border-top: 3px solid #466656;
+}
+.dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  font-size: 1.45rem;
+  margin-bottom: 0.55rem;
+}
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.91rem;
+  font-weight: 600;
+  margin-bottom: 0.7rem;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #86998f;
+  background: white;
+  color: #172c27;
+  border-radius: 0.25rem;
+  padding: 0.55rem;
+  min-height: 44px;
+  font: inherit;
+}
+.actions {
+  justify-content: flex-start;
+  margin: 0.6rem 0;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #234b40;
+  background: #234b40;
+  color: white;
+  padding: 0.65rem 1rem;
+  border-radius: 0.25rem;
+  font: 600 0.94rem/1.45 system-ui;
+  min-height: 44px;
+}
+button.sample {
+  background: transparent;
+  color: #234b40;
+}
+:focus-visible {
+  outline: 3px solid #a46820;
+  outline-offset: 3px;
+}
+#feedback:not(:empty),
+article {
+  border-left: 3px solid #476957;
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #fff;
+}
+#feedback h2 {
+  margin: 0;
+}
+footer {
+  border-top: 1px solid #becac1;
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+footer strong {
+  font-size: 1.35rem;
+}
+@media (max-width: 540px) {
+  .dates {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  fieldset + fieldset {
+    border-top: 1px solid #d5ded6;
+    padding-top: 0.35rem;
+  }
+  header {
+    gap: 0.45rem;
+  }
+  nav {
+    gap: 0.8rem;
+  }
+}

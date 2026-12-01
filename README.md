@@ -4,6 +4,8 @@ VendorProof AI is a supplier-document review workspace for procurement, finance,
 
 This branch includes workspace sign-in, private versioned PDFs, local extraction, evidence-backed verification and a human-reviewed exception queue.
 
+Open the [public coverage check](https://vendorproof-ai-frontend.vercel.app/) to compare a policy period with the dates of a job. The live backend receives four calendar dates and returns the uncovered day count and first gap. No account is required.
+
 Try the [interactive bank-letter review](https://vendorproof-ai-frontend.vercel.app/demo) or follow the [90-second presentation and local rehearsal](HACKATHON.md).
 
 ## Deployment release

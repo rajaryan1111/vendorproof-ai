@@ -4,7 +4,7 @@
 
 “Would you release a supplier’s first payment if one word in the bank letter differed from the company registration?”
 
-Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). All exhibits are fictional. The public desk replays findings from the local extraction and verification pipeline. Only the PDF fingerprint comparison runs in the visitor’s browser.
+Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). All exhibits are fictional. The public desk replays findings from the local extraction and verification pipeline. Visitors can browse recorded passages by topic and independently check the delivered PDF fingerprints in their browser.
 
 | Time | Do this | What the judge can see |
 | --- | --- | --- |
@@ -12,6 +12,8 @@ Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). 
 | 0:25–0:55 | Switch to **Scanned copy**. Ask whether the same words justify the same conclusion. Choose **Inspect the scan**. | The scan contains the same letter. OCR introduces another possible source of error, so the rule asks for inspection. |
 | 0:55–1:15 | Select **Corrected letter → Names agree**. | The name check passes. The remaining supplier checks still belong to the reviewer. |
 | 1:15–1:30 | Expand **How this finding was produced → Check PDF fingerprints**. | The browser computes SHA-256 over the two delivered files and compares them with the recorded run. This checks file identity. It cannot establish who issued a document. |
+
+The **Incomplete letter** is a fourth case. Its account holder reads **TBC**. Choose **Request the missing name**, then open **Find source passages → Bank details** to inspect the exact page.
 
 ## Show the real workflow on your laptop
 

@@ -12,6 +12,7 @@ import {
   useRevalidator,
   type ActionFunctionArgs,
 } from "react-router-dom";
+import { EvidenceTrail } from "./EvidenceTrail";
 import { apiBase, readHealth } from "./api";
 import { Verification } from "./Verification";
 import { Processing } from "./Processing";
@@ -445,6 +446,12 @@ export function Detail() {
           </Form>
         )}
       </section>
+      {user.role === "admin" && !s.archived && (
+        <EvidenceTrail
+          key={[s.id, ...docs.map(doc => doc.id)].join(":")}
+          supplierId={s.id}
+        />
+      )}
       <Verification
         key={s.id + user.role}
         sid={s.id}

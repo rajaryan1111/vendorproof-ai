@@ -12,6 +12,7 @@ def test_published_cases_match_pdf_bytes_and_engine(tmp_path):
         "conflict",
         "insufficient",
         "exact_match",
+        "insufficient",
     ]
     for case in packet["cases"]:
         assert len(case["citations"]) == 2
@@ -19,6 +20,7 @@ def test_published_cases_match_pdf_bytes_and_engine(tmp_path):
             assert ref["value"] in {
                 "Orchid Metal Works Ltd",
                 "Orchid Metal Trading Ltd",
+                "TBC",
             }
             assert ref["page"] == 1
         assert case["citations"][1]["method"] == (

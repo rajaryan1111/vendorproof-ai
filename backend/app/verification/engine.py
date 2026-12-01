@@ -8,9 +8,16 @@ from itertools import combinations
 from pydantic import ValidationError
 
 from ..intelligence.schema import Report
-from .normalize import address, ambiguous_date, calendar_date, company, identifier
+from .normalize import (
+    address,
+    ambiguous_date,
+    calendar_date,
+    company,
+    identifier,
+    placeholder,
+)
 
-VERSION = "verify/1"
+VERSION = "verify/2"
 ALIASES = {
     "private limited": "private limited",
     "pvt ltd": "private limited",
@@ -160,7 +167,10 @@ def inspect_document(doc, policy, as_of, groups):
                 finding(
                     "within_document",
                     "conflict"
-                    if all(r["method"] == "native" for r in alternatives)
+                    if all(
+                        r["method"] == "native" and not placeholder(r["original"])
+                        for r in alternatives
+                    )
                     else "insufficient",
                     "The extraction contains competing values for one field.",
                     alternatives,
@@ -296,6 +306,16 @@ def evaluate(docs, policy, today):
                 and "account_holder" in (left["field"], right["field"])
                 else kind
             )
+            if placeholder(left["original"]) or placeholder(right["original"]):
+                results.append(
+                    finding(
+                        rule,
+                        "insufficient",
+                        "A cited field contains a placeholder. Request the actual value before comparing the documents.",
+                        [left, right],
+                    )
+                )
+                continue
             if left["original"] == right["original"]:
                 outcome = "exact_match"
             elif left["normalized"] == right["normalized"]:

@@ -7,6 +7,30 @@ def spaces(value):
     return " ".join(unicodedata.normalize("NFC", value).casefold().split())
 
 
+def placeholder(value):
+    marker = spaces(value)
+    return (
+        marker
+        in {
+            "n/a",
+            "n.a.",
+            "not applicable",
+            "not available",
+            "not provided",
+            "unknown",
+            "pending",
+            "redacted",
+            "[redacted]",
+            "<redacted>",
+            "tbc",
+            "tbd",
+        }
+        or re.fullmatch(r"n\s*/\s*a", marker) is not None
+        or re.fullmatch(r"[*•]{2,}[- ]*[0-9]{1,8}", marker) is not None
+        or not any(c.isalnum() for c in marker)
+    )
+
+
 def company(value, suffixes):
     # Word boundaries matter: A-B never becomes AB. Preserve ampersands and digits.
     text = spaces(re.sub(r"[.,]", " ", value))

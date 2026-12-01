@@ -1,0 +1,98 @@
+.evidence-trail {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  margin: 1rem 0;
+  padding: 0;
+}
+.evidence-trail .trail-toggle {
+  display: flex;
+  width: 100%;
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  justify-content: space-between;
+  align-items: center;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  text-align: left;
+  font-size: 1rem;
+}
+.trail-toggle span:last-child {
+  color: var(--color-accent);
+  font-size: 1.25rem;
+}
+.trail-help {
+  margin: 0;
+}
+.evidence-trail > div {
+  padding: 0 1.1rem 1rem;
+}
+.trail-topics {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: 0.7rem 0 1rem;
+}
+.trail-topics button {
+  margin: 0;
+  min-height: 42px;
+}
+.trail-topics [aria-pressed="true"] {
+  background: var(--color-accent);
+  color: white;
+}
+.trail-documents {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.trail-documents > li {
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--color-line);
+}
+.trail-document-title,
+.trail-citation,
+.trail-pagination {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+}
+.trail-document-title {
+  justify-content: space-between;
+}
+.trail-document-title strong {
+  overflow-wrap: anywhere;
+}
+.trail-citation {
+  font-size: 0.83rem;
+  color: var(--color-muted);
+}
+.trail-passage {
+  border-left: 2px solid #9bb5aa;
+  margin: 0.7rem 0 0.25rem;
+  padding: 0 0.75rem;
+}
+.trail-passage blockquote {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+.trail-passage mark {
+  color: #282b1d;
+  background: #eae7be;
+}
+.trail-neighbor {
+  font-size: 0.9rem;
+}
+.trail-neighbor strong {
+  display: block;
+  color: var(--color-ink);
+}
+.trail-pagination {
+  margin-top: 0.75rem;
+}
+.trail-pagination span {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}

@@ -65,3 +65,35 @@ def test_expiry_policy_boundaries():
         )["outcome"]
         == "approaching"
     )
+
+
+@pytest.mark.parametrize(
+    ("left", "right", "expected"),
+    [
+        ("N/A", "N/A", "insufficient"),
+        ("—", "—", "insufficient"),
+        ("TBC", "Oak Ltd", "insufficient"),
+        ("n / a", "Pending", "insufficient"),
+        ("[REDACTED]", "[REDACTED]", "insufficient"),
+        ("<redacted>", "Oak Ltd", "insufficient"),
+        ("****1234", "****1234", "insufficient"),
+        ("Redacted Works Ltd", "Redacted Works Ltd", "exact_match"),
+        ("Not provided", "Not provided", "insufficient"),
+        ("N/A Holdings Ltd", "N/A Holdings Ltd", "exact_match"),
+        ("NA Trading Ltd", "NB Trading Ltd", "conflict"),
+        ("株式会社あおい", "株式会社あおい", "exact_match"),
+    ],
+)
+def test_placeholder_pair(left, right, expected):
+    docs, policy = inputs(
+        {
+            "docs": [
+                "Company registration certificate\nLegal name: " + left,
+                "Bank verification letter\nAccount holder: " + right,
+            ]
+        }
+    )
+    rows = evaluate(docs, policy, date(2026, 11, 24))[2]
+    (row,) = [r for r in rows if r["rule"] == "bank_holder"]
+    assert row["outcome"] == expected
+    assert [ref["original"] for ref in row["evidence"]] == [left, right]

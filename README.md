@@ -92,6 +92,8 @@ Choose **Run verification**. Review the dated inventory, checklist and source co
 
 Run `uv run python -m evaluation.verification_v1.measure` in backend to reproduce the synthetic verification evaluation. [Reference cases](backend/evaluation/verification_v1/cases.json) and [measured results](backend/evaluation/verification_v1/results.json) include the exact targeted outcomes and denominators.
 
+On an active supplier, an administrator can open **Find source passages** and select **Company identity**, **Bank details** or **Coverage dates**. This searches extracted text from the latest attempt for each active PDF. Use **Next documents** for the next five files and the PDF link to inspect a citation. An empty search means the supported labels were absent from the available text. A missing extraction is shown separately.
+
 ## Resolve an exception
 
 1. Apply `uv run alembic upgrade head` in `backend/`. Start the API, frontend and document worker as described above.

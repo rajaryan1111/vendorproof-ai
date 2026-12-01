@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CitedName } from "./CitedName";
+import { EvidenceTrail } from "./EvidenceTrail";
 import packet from "./demoPacket.json";
 
 const letters: Record<string, string> = {
   original: "Original letter",
   scan: "Scanned copy",
   corrected: "Corrected letter",
+  pending: "Incomplete letter",
 };
 const calls = [
   { id: "conflict", label: "Flag a mismatch", result: "The names differ" },
@@ -96,7 +98,19 @@ export function ReviewDesk({ letter }: { letter: string | null }) {
 
 function CaseReview({ current }: { current: (typeof packet.cases)[number] }) {
   const [choice, setChoice] = useState("");
-  const result = calls.find((call) => call.id === current.outcome);
+  const caseCalls =
+    current.id === "pending"
+      ? calls.map((call) =>
+          call.id === "insufficient"
+            ? {
+                ...call,
+                label: "Request the missing name",
+                result: "Account holder unconfirmed",
+              }
+            : call,
+        )
+      : calls;
+  const result = caseCalls.find((call) => call.id === current.outcome);
   return (
     <>
       <div className="case-evidence">
@@ -140,7 +154,7 @@ function CaseReview({ current }: { current: (typeof packet.cases)[number] }) {
       <section className="desk-decision" aria-labelledby="review-question">
         <h2 id="review-question">What would you record?</h2>
         <div className="desk-choices">
-          {calls.map((call) => (
+          {caseCalls.map((call) => (
             <button
               type="button"
               key={call.id}
@@ -165,6 +179,7 @@ function CaseReview({ current }: { current: (typeof packet.cases)[number] }) {
           )}
         </div>
       </section>
+      <EvidenceTrail demo={packet.trails} letter={current.id} />
       <details className="desk-proof">
         <summary>How this finding was produced</summary>
         <p>

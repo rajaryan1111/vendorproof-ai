@@ -48,10 +48,14 @@ function exhibit(name, contents, resources, assets) {
 function line(y, text, size, font = "F1", x = 44) {
   return `BT /${font} ${size} Tf ${x} ${590 - y} Td (${text}) Tj ET`;
 }
-for (const name of ["registration", "original", "corrected"]) {
+for (const name of ["registration", "original", "corrected", "pending"]) {
   const bank = name !== "registration";
   const holder =
-    name === "original" ? "Orchid Metal Trading Ltd" : "Orchid Metal Works Ltd";
+    name === "pending"
+      ? "TBC"
+      : name === "original"
+        ? "Orchid Metal Trading Ltd"
+        : "Orchid Metal Works Ltd";
   const page = [
     "0.10 0.18 0.16 rg 0.10 0.18 0.16 RG",
     line(54, "VENDORPROOF   /   FICTIONAL SUPPLIER FILE", 10, "F2"),

@@ -1,5 +1,5 @@
 {
-  "version": "verify/1",
+  "version": "verify/2",
   "cases": [
     {
       "id": "original",
@@ -78,6 +78,262 @@
           "after": ""
         }
       ]
+    },
+    {
+      "id": "pending",
+      "outcome": "insufficient",
+      "explanation": "A cited field contains a placeholder. Request the actual value before comparing the documents.",
+      "action": "Please clarify the applicable requirement or provide a clearer supporting document.",
+      "citations": [
+        {
+          "file": "registration",
+          "sha256": "6ade89fcd7fe4de966e67901351a0214ce18e9ccc1e30551a28f1869dd5a23f3",
+          "page": 1,
+          "method": "native",
+          "before": "Legal name: ",
+          "value": "Orchid Metal Works Ltd",
+          "after": ""
+        },
+        {
+          "file": "pending",
+          "sha256": "1ea9d2bed5f35394718ca81f2c49c6fbf67ca7c28d29a5c283c9272fa93cc3eb",
+          "page": 1,
+          "method": "native",
+          "before": "Account holder: ",
+          "value": "TBC",
+          "after": ""
+        }
+      ]
     }
-  ]
+  ],
+  "trails": {
+    "registration": {
+      "identity": {
+        "id": "registration",
+        "filename": "registration.pdf",
+        "pages": 1,
+        "matches": 1,
+        "passages": [
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 77,
+            "end": 87,
+            "method": "native",
+            "before": "",
+            "match": "Legal name",
+            "after": ": Orchid Metal Works Ltd",
+            "clipped": false,
+            "next_line": null
+          }
+        ]
+      },
+      "bank": {
+        "id": "registration",
+        "filename": "registration.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      },
+      "validity": {
+        "id": "registration",
+        "filename": "registration.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      }
+    },
+    "original": {
+      "identity": {
+        "id": "original",
+        "filename": "original.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      },
+      "bank": {
+        "id": "original",
+        "filename": "original.pdf",
+        "pages": 1,
+        "matches": 2,
+        "passages": [
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 69,
+            "end": 83,
+            "method": "native",
+            "before": "",
+            "match": "Account holder",
+            "after": ": Orchid Metal Trading Ltd",
+            "clipped": false,
+            "next_line": null
+          },
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 111,
+            "end": 120,
+            "method": "native",
+            "before": "",
+            "match": "Bank name",
+            "after": ": Sample Clearing Bank",
+            "clipped": false,
+            "next_line": null
+          }
+        ]
+      },
+      "validity": {
+        "id": "original",
+        "filename": "original.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      }
+    },
+    "scan": {
+      "identity": {
+        "id": "scan",
+        "filename": "scan.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      },
+      "bank": {
+        "id": "scan",
+        "filename": "scan.pdf",
+        "pages": 1,
+        "matches": 2,
+        "passages": [
+          {
+            "page": 1,
+            "segment": 2,
+            "start": 0,
+            "end": 14,
+            "method": "ocr",
+            "before": "",
+            "match": "Account holder",
+            "after": ": Orchid Metal Trading Ltd",
+            "clipped": false,
+            "next_line": null
+          },
+          {
+            "page": 1,
+            "segment": 3,
+            "start": 0,
+            "end": 9,
+            "method": "ocr",
+            "before": "",
+            "match": "Bank name",
+            "after": ": Sample Clearing Bank",
+            "clipped": false,
+            "next_line": null
+          }
+        ]
+      },
+      "validity": {
+        "id": "scan",
+        "filename": "scan.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      }
+    },
+    "corrected": {
+      "identity": {
+        "id": "corrected",
+        "filename": "corrected.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      },
+      "bank": {
+        "id": "corrected",
+        "filename": "corrected.pdf",
+        "pages": 1,
+        "matches": 2,
+        "passages": [
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 69,
+            "end": 83,
+            "method": "native",
+            "before": "",
+            "match": "Account holder",
+            "after": ": Orchid Metal Works Ltd",
+            "clipped": false,
+            "next_line": null
+          },
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 109,
+            "end": 118,
+            "method": "native",
+            "before": "",
+            "match": "Bank name",
+            "after": ": Sample Clearing Bank",
+            "clipped": false,
+            "next_line": null
+          }
+        ]
+      },
+      "validity": {
+        "id": "corrected",
+        "filename": "corrected.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      }
+    },
+    "pending": {
+      "identity": {
+        "id": "pending",
+        "filename": "pending.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      },
+      "bank": {
+        "id": "pending",
+        "filename": "pending.pdf",
+        "pages": 1,
+        "matches": 2,
+        "passages": [
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 69,
+            "end": 83,
+            "method": "native",
+            "before": "",
+            "match": "Account holder",
+            "after": ": TBC",
+            "clipped": false,
+            "next_line": null
+          },
+          {
+            "page": 1,
+            "segment": 0,
+            "start": 90,
+            "end": 99,
+            "method": "native",
+            "before": "",
+            "match": "Bank name",
+            "after": ": Sample Clearing Bank",
+            "clipped": false,
+            "next_line": null
+          }
+        ]
+      },
+      "validity": {
+        "id": "pending",
+        "filename": "pending.pdf",
+        "pages": 1,
+        "matches": 0,
+        "passages": []
+      }
+    }
+  }
 }

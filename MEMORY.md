@@ -80,3 +80,9 @@ The [Linux release gate](https://github.com/rajaryan1111/vendorproof-ai/actions/
 The public review desk now replays the actual engine on a fictional registration and three bank-letter editions. Visitors can inspect both originals, make their own call and check their file fingerprints. Production builds generate the PDFs. The existing private workflow now emphasizes differing words in authorized name comparisons. The presenter guide is HACKATHON.md.
 
 Local release verification passed 81 backend tests and 23 frontend tests, Ruff, ESLint, TypeScript and the production build. The verification corpus reproduced 41 expected target outcomes and 39/39 source references, with 11 abstaining target cases. Desktop and phone Chrome replayed all editions and detected a substituted file. The live local rehearsal verified a bank-holder conflict from two uploaded synthetic PDFs. These are synthetic results.
+
+## Audit of incomplete evidence and context retrieval
+
+Verification rule verify/2 preserves the original citations when recognized placeholders make a comparison inconclusive. On the targeted twelve-pair challenge, verify/1 returned four expected decisions and verify/2 returned twelve. The original 41 verification target outcomes and 39 cited values reproduced. The separate original extraction corpus returned 14/17 exact fields.
+
+Administrators can retrieve bounded source passages by topic across the latest extraction of active documents for one supplier. The public review desk offers the same topic views for its fixed fictional exhibits and includes a bank letter with an incomplete account holder. The local suite passed 97 backend tests and 27 frontend tests. The updated backend and local UI were rehearsed with the previously prepared fictional supplier. See MODEL_PLAN.md for the dataset and pilot decision.

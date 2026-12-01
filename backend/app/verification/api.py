@@ -1,6 +1,5 @@
 import hashlib
 import json
-import re
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
@@ -12,6 +11,7 @@ from ..auth import identity
 from ..db import db, query
 from ..suppliers import lookup
 from .engine import VERSION, Document, evaluate
+from .passages import Topic, passages, safe
 from .policy import Policy
 
 router = APIRouter(prefix="/api/v1/suppliers/{sid}/verification")
@@ -34,6 +34,56 @@ def latest_policy(conn, params):
         "SELECT version,body,actor,created_at FROM verification_policies WHERE organization_id=:tenant AND supplier_id=:sid ORDER BY version DESC LIMIT 1",
         **params,
     ).first()
+
+
+@router.get("/evidence-trail")
+def evidence_trail(
+    sid: UUID,
+    topic: Topic,
+    after: UUID | None = None,
+    user=Depends(identity, scope="function"),
+    conn=Depends(db, scope="function"),
+):
+    if user.role != "admin":
+        raise HTTPException(403)
+    if lookup(conn, user, sid).archived:
+        raise HTTPException(404)
+    # Inspect only the latest attempt for each active document version. Fetch
+    # the sixth ID cheaply to page forward without transferring its report.
+    rows = query(
+        conn,
+        """WITH batch AS (
+          SELECT id,filename,digest FROM documents
+          WHERE organization_id=:tenant AND supplier_id=:sid AND NOT archived
+            AND EXISTS (SELECT 1 FROM suppliers WHERE id=:sid AND organization_id=:tenant AND NOT archived)
+            AND (CAST(:after AS uuid) IS NULL OR id>:after)
+          ORDER BY id LIMIT 6
+        )
+        SELECT d.id,d.filename,j.id AS attempt,(SELECT count(*)>5 FROM batch) AS more,
+          CASE WHEN j.state='needs_review' AND j.report->>'document_id'=CAST(d.id AS text)
+            AND j.report->>'version_digest'=d.digest THEN j.report->'pages' END AS pages
+        FROM (SELECT * FROM batch ORDER BY id LIMIT 5) d LEFT JOIN LATERAL (
+          SELECT id,state,report FROM processing_attempts
+          WHERE document_id=d.id AND organization_id=:tenant AND supplier_id=:sid
+          ORDER BY attempt DESC LIMIT 1
+        ) j ON true ORDER BY d.id""",
+        **scope(user, sid),
+        after=after,
+    ).all()
+    documents = [
+        {
+            "id": row.id,
+            "filename": row.filename,
+            "attempt": row.attempt,
+            "pages": len(row.pages or []),
+            **passages(row.pages or [], topic),
+        }
+        for row in rows
+    ]
+    return {
+        "documents": documents,
+        "next": rows[-1].id if rows and rows[-1].more else None,
+    }
 
 
 @router.get("/policy")
@@ -161,14 +211,6 @@ def runs(
 
 
 # Free text that resembles payment identifiers is withheld even in comparisons.
-def safe(value):
-    if value and re.search(
-        r"(?:\d[ -]?){9,}|\b[A-Z]{2}\d{2}[ A-Z0-9]{10,}", value, re.IGNORECASE
-    ):
-        return "[restricted]"
-    return value
-
-
 @router.get("/runs/{rid}")
 def details(
     sid: UUID,

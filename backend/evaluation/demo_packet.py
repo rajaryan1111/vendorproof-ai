@@ -10,6 +10,7 @@ from app.intelligence.extract import build_report
 from app.intelligence.pages import read_pages
 from app.resolution.domain import guidance
 from app.verification.engine import VERSION, Document, evaluate
+from app.verification.passages import LABELS, passages
 from app.verification.policy import Policy
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -19,7 +20,9 @@ SNAPSHOT = FRONTEND / "src/demoPacket.json"
 
 def run_packet(directory=PACKET):
     documents = {}
-    for index, name in enumerate(("registration", "original", "scan", "corrected"), 1):
+    for index, name in enumerate(
+        ("registration", "original", "scan", "corrected", "pending"), 1
+    ):
         data = (directory / f"{name}.pdf").read_bytes()
         key = UUID(int=index)
         digest = hashlib.sha256(data).hexdigest()
@@ -27,7 +30,7 @@ def run_packet(directory=PACKET):
         documents[name] = Document(str(key), digest, None, "needs_review", report)
 
     cases = []
-    for name in ("original", "scan", "corrected"):
+    for name in ("original", "scan", "corrected", "pending"):
         pair = [documents["registration"], documents[name]]
         _, _, findings = evaluate(
             pair, Policy(jurisdiction=None, supplier_type=None), date(2026, 11, 24)
@@ -68,7 +71,19 @@ def run_packet(directory=PACKET):
                 "citations": citations,
             }
         )
-    return {"version": VERSION, "cases": cases}
+    trails = {}
+    for name, doc in documents.items():
+        pages = [page.model_dump() for page in doc.report.pages]
+        trails[name] = {
+            topic: {
+                "id": name,
+                "filename": name + ".pdf",
+                "pages": len(pages),
+                **passages(pages, topic),
+            }
+            for topic in LABELS
+        }
+    return {"version": VERSION, "cases": cases, "trails": trails}
 
 
 if __name__ == "__main__":

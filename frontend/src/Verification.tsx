@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { CitedName } from "./CitedName";
+import { CitedSpan } from "./CitedSpan";
 import { apiBase } from "./api";
 
 const categories = ["registration", "tax", "bank", "insurance", "agreement"];
@@ -226,30 +227,6 @@ function Evidence({
   sourcePath?: string;
   compareNames?: boolean;
 }) {
-  const [source, setSource] = useState<string | null>(null);
-  async function open(index: number) {
-    try {
-      const detail = await request<{
-        excerpt: string;
-        page: number;
-        method: string;
-        bbox: number[] | null;
-      }>(sourcePath + "/" + index);
-      setSource(
-        "Page " +
-          detail.page +
-          " · " +
-          detail.method +
-          " · " +
-          detail.excerpt +
-          (detail.bbox
-            ? " · bounds " + detail.bbox.map((n) => n.toFixed(1)).join(", ")
-            : ""),
-      );
-    } catch {
-      setSource("Source unavailable. Refresh the run to check access.");
-    }
-  }
   return (
     <details>
       <summary>Source evidence ({refs.length})</summary>
@@ -286,7 +263,7 @@ function Evidence({
               </p>
             )}
             {sourcePath && r.original !== undefined && (
-              <button onClick={() => void open(i)}>Open cited span</button>
+              <CitedSpan key={sourcePath + "/" + i + r.digest} path={sourcePath + "/" + i} digest={r.digest} page={r.page} label="Open cited span" />
             )}
             {r.heading_locations?.map((h, j) => (
               <small key={j}>
@@ -299,7 +276,6 @@ function Evidence({
           </div>
         ))}
       </div>
-      {source && <p role="status">{source}</p>}
     </details>
   );
 }

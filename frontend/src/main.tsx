@@ -132,9 +132,9 @@ const router = createBrowserRouter([
           const base = "/suppliers/" + params.id;
           const [s, docs] = await Promise.all([
             api(base + "?workspace=true"),
-            api(base + "/documents?page=" + page),
+            api(base + "/documents?paged=true&page=" + page),
           ]);
-          return { s, docs, page };
+          return { s, docs: docs.items, page, hasNext: docs.has_next };
         },
       },
     ],

@@ -78,3 +78,68 @@ def test_workspace(accounts):
     assert admin.get(path).status_code == 401
     admin.cookies.set("vp_session", old_cookie)
     assert admin.get(path).status_code == 401
+
+
+def test_document_page_boundary_and_expired_session(accounts):
+    from uuid import uuid4
+
+    from sqlalchemy import text
+
+    from app.auth import digest
+
+    admin = accounts["admin"]
+    account = admin.get("/api/v1/account").json()
+    sid = admin.post("/api/v1/suppliers", json={"name": "Paging"}).json()["id"]
+    collection = f"/api/v1/suppliers/{sid}/documents"
+    engine = admin.app.state.engine
+
+    def insert(count):
+        with engine.begin() as conn:
+            for _ in range(count):
+                conn.execute(
+                    text("""INSERT INTO documents
+                (id,organization_id,supplier_id,filename,bytes,digest)
+                VALUES(:id,:tenant,:sid,'sample.pdf',1,:digest)"""),
+                    {
+                        "id": uuid4(),
+                        "tenant": account["tenant"],
+                        "sid": sid,
+                        "digest": "0" * 64,
+                    },
+                )
+
+    insert(20)
+    first = admin.get(collection + "?paged=true").json()
+    assert len(first["items"]) == 20 and not first["has_next"]
+    assert admin.get(collection).json() == first["items"]
+    insert(1)
+    assert admin.get(collection + "?paged=true").json()["has_next"]
+    second = admin.get(collection + "?page=2&paged=true").json()
+    assert len(second["items"]) == 1 and not second["has_next"]
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE sessions SET expires_at=now()-interval '1 minute' WHERE digest=:key"
+            ),
+            {"key": digest(admin.cookies.get("vp_session"))},
+        )
+    assert admin.get(collection).status_code == 401
+
+
+def test_same_name_suppliers_remain_distinct_and_invalid_ids_are_rejected(accounts):
+    from uuid import uuid4
+
+    admin = accounts["admin"]
+    base = "/api/v1/suppliers"
+    assert admin.post(base, json={"name": "   "}).status_code == 422
+    first, second = (
+        admin.post(base, json={"name": "Fictional transport"}).json()["id"]
+        for _ in range(2)
+    )
+    assert first != second
+    assert admin.patch(f"{base}/{first}", json={"name": "Fictional north"}).is_success
+    assert admin.get(f"{base}/{second}").json()["name"] == "Fictional transport"
+    assert admin.get(f"{base}/invalid-id").status_code == 422
+    assert admin.get(f"{base}/{uuid4()}").status_code == 404
+    assert admin.get(base + "?page=0").status_code == 422
+    assert accounts["outside"].get(f"{base}/{first}").status_code == 404

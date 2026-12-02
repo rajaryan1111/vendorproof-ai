@@ -147,7 +147,12 @@ export function Processing({
         if (["queued", "processing"].includes(rows[0]?.state))
           timer = setTimeout(load, 2000);
       } catch {
-        if (live) setError("Could not load processing history.");
+        if (live) {
+          setHistory(null);
+          setReport(null);
+          setSummary(null);
+          setError("Could not load processing history.");
+        }
       }
     }
     void load();
@@ -160,12 +165,13 @@ export function Processing({
   async function act(read?: Attempt) {
     setBusy(true);
     setError("");
+    setReport(null);
+    setSummary(null);
     try {
       if(read && reviewer) setSummary(await request(path+"/"+read.id+"?summary=true"));
       else if (read) setReport(await request(path + "/" + read.id));
       else {
         await request(path + (last ? "?after=" + last.id : ""), "POST");
-        setReport(null);
         setRevision((x) => x + 1);
       }
     } catch {
@@ -179,7 +185,7 @@ export function Processing({
       <p role="status">
         Processing ·{" "}
         {history === null
-          ? "Loading…"
+          ? (error ? "Unavailable" : "Loading…")
           : (last?.state ?? "uploaded").replaceAll("_", " ")}
       </p>
       {editable &&
@@ -211,8 +217,8 @@ export function Processing({
           )}
         </div>
       ))}
-      {summary && <section><h3>Review details</h3>{summary.fields.map(f=><p key={f.key}>{f.key.replaceAll("_"," ")} · {f.status}{f.pages.length>0 && " · Page "+f.pages.join(", ")}</p>)}{summary.pages.filter(p=>p.warning).map(p=><p key={p.number}>Page {p.number} · {p.warning}</p>)}</section>}
-      {report && <Evidence report={report} />}
+      {reviewer && summary && <section><h3>Review details</h3>{summary.fields.map(f=><p key={f.key}>{f.key.replaceAll("_"," ")} · {f.status}{f.pages.length>0 && " · Page "+f.pages.join(", ")}</p>)}{summary.pages.filter(p=>p.warning).map(p=><p key={p.number}>Page {p.number} · {p.warning}</p>)}</section>}
+      {!restricted && report && <Evidence report={report} />}
     </div>
   );
 }

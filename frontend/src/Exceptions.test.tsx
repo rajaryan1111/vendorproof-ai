@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -50,7 +51,10 @@ const detail = {
   comparison: null,
   page: 1,
 };
-function mount(role = "admin", d = detail) {
+function mount(
+  role = "admin",
+  d: Omit<typeof detail, "evidence"> & { evidence: object[] } = detail,
+) {
   const router = createMemoryRouter([
     {
       path: "/",
@@ -168,5 +172,57 @@ it("uploads the linked PDF and reports a rejected operation", async () => {
   expect(send).toHaveBeenCalledWith(
     expect.stringMatching(/documents\?finding_id=f&request_id=/),
     expect.objectContaining({ method: "POST" }),
+  );
+});
+
+it("keeps independently loaded source excerpts beside their own citations", async () => {
+  let finish!: (r: Response) => void;
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise<Response>((r) => {
+          finish = r;
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          page: 2,
+          method: "native",
+          digest: "two",
+          excerpt: "Second source",
+          bbox: null,
+        }),
+      ),
+  );
+  mount("admin", {
+    ...detail,
+    evidence: [
+      { document: "first", digest: "one", page: 1, segment: 0 },
+      { document: "second", digest: "two", page: 2, segment: 0 },
+    ],
+  });
+  fireEvent.click(await screen.findByText("Original evidence (2)"));
+  const buttons = screen.getAllByRole("button", { name: "Inspect cited span" });
+  fireEvent.click(buttons[0]);
+  fireEvent.click(buttons[1]);
+  await screen.findByText(/Second source/);
+  await act(async () =>
+    finish(
+      Response.json({
+        page: 1,
+        method: "native",
+        digest: "one",
+        excerpt: "First source",
+        bbox: null,
+      }),
+    ),
+  );
+  expect(buttons[1].closest(".vp-source")?.textContent).toContain(
+    "Second source",
+  );
+  expect(buttons[0].closest(".vp-source")?.textContent).toContain(
+    "First source",
   );
 });

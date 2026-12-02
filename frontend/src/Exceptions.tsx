@@ -7,6 +7,7 @@ import {
   useRevalidator,
   useSearchParams,
 } from "react-router-dom";
+import { CitedSpan } from "./CitedSpan";
 import { apiBase } from "./api";
 import { api } from "./workspace";
 
@@ -289,15 +290,6 @@ function Sources({
   refs: Evidence[];
   sourcePath?: string;
 }) {
-  const [span, setSpan] = useState("");
-  async function inspect(index: number) {
-    try {
-      const result = await api(sourcePath + "/" + index);
-      setSpan("Page " + result.page + " · " + result.excerpt);
-    } catch {
-      setSpan("This source is unavailable.");
-    }
-  }
   return (
     <>
       {refs.length ? (
@@ -310,16 +302,13 @@ function Sources({
             {r.method && " · " + r.method}
             {r.attempt && " · attempt " + r.attempt}
             {sourcePath && r.segment !== undefined && (
-              <button onClick={() => void inspect(i)}>
-                Inspect cited span
-              </button>
+              <CitedSpan key={sourcePath + "/" + i + r.digest} path={sourcePath + "/" + i} digest={r.digest} page={r.page} label="Inspect cited span" />
             )}
           </p>
         ))
       ) : (
         <p>No source document cited.</p>
       )}
-      {span && <p role="status">{span}</p>}
     </>
   );
 }

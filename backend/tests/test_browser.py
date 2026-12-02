@@ -80,7 +80,9 @@ def drill_databases(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "width", [1440, 1280, 768, 390], ids=["wide", "desktop", "tablet", "mobile"]
+    "width",
+    [1440, 1280, 1024, 768, 390],
+    ids=["wide", "desktop", "compact", "tablet", "mobile"],
 )
 def test_browser_workflow(tmp_path, drill_databases, width):
     backend = Path(__file__).resolve().parents[1]

@@ -23,3 +23,19 @@ def test_cookie_and_cors_defaults():
     assert Settings(_env_file=None, cookie_secure=True).cookie_secure
     with pytest.raises(ValidationError):
         Settings(cors_origins=["*"])
+
+
+def test_database_outage_reports_unavailable_and_liveness_stays_healthy(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        database_url=f"postgresql+psycopg://localhost/vendorproof_test?host={tmp_path}",
+    )
+    client = TestClient(create_app(settings))
+    try:
+        assert client.get("/api/v1/health").status_code == 200
+        response = client.get("/api/v1/health/db")
+        assert response.status_code == 503
+        assert response.json() == {"error": {"code": "http_503"}}
+    finally:
+        client.close()
+        client.app.state.engine.dispose()

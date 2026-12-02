@@ -1,5 +1,7 @@
 from fastapi import HTTPException, Request
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 
 def engine_for(settings):
@@ -25,8 +27,11 @@ def db(request: Request):
     engine = request.app.state.engine
     if engine is None:
         raise HTTPException(503)
-    with engine.begin() as connection:
-        yield connection
+    try:
+        with engine.begin() as connection:
+            yield connection
+    except (OperationalError, PoolTimeout) as exc:
+        raise HTTPException(503) from exc
 
 
 def query(connection, sql, **params):

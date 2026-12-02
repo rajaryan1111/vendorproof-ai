@@ -484,10 +484,11 @@ export async function save({ params, request }: ActionFunctionArgs) {
   }
 }
 export function Detail() {
-  const { s, docs, page } = useLoaderData() as {
+  const { s, docs, page, hasNext } = useLoaderData() as {
     s: Supplier;
     docs: Doc[];
     page: number;
+    hasNext: boolean;
   };
   const user = useOutletContext<Account>();
   const refresh = useRevalidator();
@@ -561,7 +562,7 @@ export function Detail() {
       <section>
         <h2>Documents</h2>
         <Feedback />
-        {docs.length === 0 && <p>No documents on file.</p>}
+        {docs.length === 0 && <p>{page === 1 ? "No documents on file." : "No documents on this page."}</p>}
         {docs.map((d) => (
           <div className="document-row" key={d.id}>
             <div>
@@ -596,13 +597,13 @@ export function Detail() {
             />
           </div>
         ))}
-        {(page > 1 || docs.length === 20) && (
+        {(page > 1 || hasNext) && (
           <footer>
             {page > 1 && (
               <Link to={"?documents=" + (page - 1)}>Previous documents</Link>
             )}
             Page {page}
-            {docs.length === 20 && (
+            {hasNext && (
               <Link to={"?documents=" + (page + 1)}>More documents</Link>
             )}
           </footer>

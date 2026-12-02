@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from playwright.sync_api import expect, sync_playwright
 
+from app.public_coverage import router as coverage_router
 from app.public_review import router
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
@@ -24,6 +25,7 @@ def walkthrough_origin():
     assert (dist / "index.html").exists(), "Build the frontend before the browser tests"
     app = FastAPI()
     app.include_router(router)
+    app.include_router(coverage_router)
 
     @app.get("/demo")
     def demo():
@@ -174,7 +176,7 @@ def exercise(page, origin, width):
     assert not errors and not failures, (errors, failures)
 
 
-@pytest.mark.parametrize("width", [390, 768, 1440])
+@pytest.mark.parametrize("width", [390, 768, 1024, 1440])
 def test_interactive_public_walkthrough(walkthrough_origin, width):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
@@ -184,5 +186,35 @@ def test_interactive_public_walkthrough(walkthrough_origin, width):
                 walkthrough_origin,
                 width,
             )
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("javascript", [True, False])
+def test_coverage_form_submits_and_recovers_locally(walkthrough_origin, javascript):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome")
+        try:
+            page = browser.new_page(java_script_enabled=javascript)
+            page.goto(walkthrough_origin + "/coverage.html")
+            values = {
+                "policy_start": "2028-02-28",
+                "policy_end": "2028-02-29",
+                "work_start": "2028-02-29",
+                "work_end": "2028-03-01",
+            }
+            for name, value in values.items():
+                page.locator(f'[name="{name}"]').fill(value)
+            page.get_by_role("button", name="Check work dates").click()
+            expect(
+                page.get_by_text("1 of 2 scheduled days", exact=False)
+            ).to_be_visible()
+            if not javascript:
+                page.get_by_role("link", name="Check another work period").click()
+                for name, value in values.items():
+                    page.locator(f'[name="{name}"]').fill(value)
+            page.locator('[name="work_end"]').fill("2028-02-29")
+            page.get_by_role("button", name="Check work dates").click()
+            expect(page.get_by_role("heading", name="Work dates fit")).to_be_visible()
         finally:
             browser.close()

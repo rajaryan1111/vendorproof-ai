@@ -48,3 +48,58 @@ The old scorer could omit an annotated positive when both the class slot manifes
 | Interface | `frontend/src/DocumentUpload.tsx`, `frontend/src/DocumentUpload.test.tsx`, `frontend/src/CitedSpan.tsx`, `frontend/src/WorkflowTour.tsx`, `frontend/src/workspace.tsx` |
 | Evaluation and regression coverage | `backend/evaluation/challenge_v2/measure.py`, `backend/tests/conftest.py`, `backend/tests/test_crash_recovery.py`, `backend/tests/test_storage_failures.py`, `backend/tests/test_intelligence.py`, `backend/tests/test_browser.py`, `backend/tests/test_public_walkthrough.py` |
 | Documentation | `FINAL_VERIFICATION_PROGRESS.md`, `SECURITY.md`, `deploy/OPERATIONS.md`, `DESIGN.md`, `MODEL_PLAN.md` |
+
+## Final sign-off review
+
+The follow-up started on the requested clean checkpoint `05cf107d487385c3cc67f02c513241718b983421` on `codex/interactive-workspace-walkthrough`. The outstanding checks concern Linux execution, recovery into a fresh database/object pair, screen-reader evidence and the synthetic scorer.
+
+### Linux parser boundary
+
+**Requires an external verification environment.** This review ran on macOS arm64. Checked Docker, Podman, Apple container, Colima/Lima, OrbStack, QEMU, UTM, VMware, Parallels, Tart, Multipass and local CI runner tooling. Both Docker socket paths were unavailable and the CLI symlink's executable was missing. A Docker Desktop data disk and old socket entries remain on disk. No running VM or supported executable was found to use them. The repository's Ubuntu CI configuration includes bubblewrap, but triggering a remote job falls outside this local-only review.
+
+The intended boundary is the bubblewrap invocation in `app/intelligence/child.py`. The API/worker service accounts and their database connections are outside it. Only the selected input stream reaches the parser. The production command requests separate namespaces, dropped capabilities, read-only runtime/application mounts and writable temporary storage. CPU, Linux address-space and parent timeout settings are explicit. No per-parser process-count limit was found. Non-root identity, mount visibility, environment isolation, network denial, effective limits and cleanup under the production kernel remain unverified. Malformed, encrypted, empty-page, size/page-budget, timeout-handling and scanner checks on macOS provide application-level coverage. No malicious PDFs or sandbox escape probes were executed.
+
+To close this gate, use a disposable Linux host with the release's non-root service identity, enabled unprivileged user namespaces, working bubblewrap, the release interpreter and OCR runtime. Run the Linux branch of `tests/test_operations.py::test_parser_deployment_boundary`. Independently inspect the running child identity, namespace and mount inventory, allowed environment names, effective limits, timeout/no-child-left-behind behavior and temporary cleanup with synthetic input. The existing startup probe alone cannot certify the whole boundary.
+
+### Recovery and operational privacy
+
+**Verified by a fresh-target drill.** An actual deferred PostgreSQL constraint rejected a new upload at commit after the file write. That case and the previous three file-write/cleanup interruptions produced four unreferenced files. A writer lock prevented inventory inspection during a potentially changing transaction. The source stayed private and intact. The encrypted backup and restore copied three committed document versions across two synthetic tenants into a fresh database/object pair. Two consecutive comparisons found zero missing, damaged, orphaned or unexpected objects. Both tenants downloaded their own bytes after a new login. Each received HTTP 404 for the other tenant's document. The restored inventory retained the archived original.
+
+A second drill terminated restore after the database commit and before publication of the object directory. The database contained its restored schema, the directory remained unpublished, and retrying against that occupied database was refused. This is the documented manual boundary: isolate the incomplete target, retain it securely and retry on a fresh pair. No automated deletion is safe on the interrupted source. Reconciliation here means rebuilding verified state in the replacement pair; it does not reclaim source disk space. Hard process exits do not establish durability through device or power failure.
+
+A failed CLI restore previously emitted an unhandled exception containing a fixture's private archive path. Recovery commands now report the operation, failure status and exception class. Raw database and encryption tool diagnostics stay out of CLI output. The regression test checks the full emitted JSON and nonzero exit on the same failure.
+
+### Accessibility and independent evaluation
+
+**Partially verified.** macOS reported UI scripting disabled. A dedicated Chrome window displayed the fictional walkthrough and moved keyboard focus to the upload heading. VoiceOver started, but the AppleEvent request for the focused phrase timed out (−1712). No private text or spoken phrases were recorded. Real VoiceOver speech, rotor order, spoken dialog/status announcements and PDF viewer accessibility still require a tester with working assistive-technology access.
+
+Chrome accessibility snapshots were inspected in memory for landmarks, headings, names and states across the signed-in workflow and public walkthrough. Browser checks include required-field validation, directory column headers, keyboard navigation and source inspection, reviewer decisions and focus after dismissing the native archive prompt. The standard focus outline had a computed contrast of 2.21:1 against the dark sidebar. The sidebar now uses the existing pale green at 8.52:1 against that background. This targeted check does not establish sitewide contrast or WCAG conformance.
+
+**Synthetic evaluation verified.** Scorer version 2 gave an ambiguous identifier credit from its conflict status alone. Version 3 requires the annotated pair of original values and their correct pages. Tests cover a wrong value, a wrong page and swapped ordering. The fixture and extractor stayed identical. Two independent runs per scorer version agreed on all non-timing outputs. Only the scoring-version label differed between versions. Each final run recovered 37/42 exact values with their annotated page and supported text span, 33/42 normalized values, 37/39 exact predictions, zero false positive literals on 157 absent slots, one correctly supported conflict, 23/24 document classes and 17/17 packet targets. Four exact date literals lacked the expected normalized date. Exact-literal and normalized scores measure different outcomes. Gold page and literal do not identify a unique physical occurrence of repeated text on the same page.
+
+**Requires authorized real-world data.** Before any customer accuracy claim:
+
+- Obtain permission for the specific purpose, fields, reviewers, storage location, retention and disposal. Minimize or redact personal data and protect the mapping to originals.
+- Sample registration, tax, bank, insurance and agreement documents. Include native text, scans, low resolution, rotations, long annexes, unreadable pages and expired evidence.
+- Split by supplier, issuer and template; keep versions and duplicates together. Freeze the engines, rules, scorer and decision date before opening the holdout.
+- Have two independent reviewers label the class, field key, original literal, accepted normalization, page and physical span or box. Mark absent, unreadable, ambiguous and conflicting fields distinctly. Record each competing value and citation. Adjudicate disagreements before scoring.
+- Publish per-field/class denominators, exact and normalized accuracy, citation localization, spurious/missed fields, abstentions, incorrect alerts and whole-document completion. Report uncertainty at supplier level. Validate confidence against empirical error before using it in a decision.
+
+An additional Chrome DevTools accessibility-tree inspection found the expected heading on each of the four public steps. On the upload step Chrome exposed the named edition combobox and a polite live status. Sampled rendered text contrast ratios on that step were 16.15:1 for the heading, 6.97:1 for body text and 8.33:1 for the active step link. These are browser measurements; VoiceOver speech remains unconfirmed.
+
+### Engineering checks and change inventory
+
+The focused recovery, browser and scorer tests passed. The first broad run exposed a timing error in the new accessibility assertions: they could inspect the previous route while navigation was still pending. The assertions now wait for the destination heading before reading the tree. Required controls and expected outcomes were retained.
+
+| Area | Files changed in the final sign-off review |
+|---|---|
+| Recovery and privacy | `backend/app/recovery.py`, `backend/tests/test_crash_recovery.py` |
+| Accessibility | `frontend/src/style.css`, `backend/tests/test_browser.py`, `backend/tests/test_public_walkthrough.py` |
+| Evaluation | `backend/evaluation/challenge_v2/corpus.py`, `backend/evaluation/challenge_v2/measure.py`, `backend/tests/test_intelligence.py` |
+| Evidence | `FINAL_VERIFICATION_PROGRESS.md` |
+
+The protected recovery tool operates across the entire database. After recovery, ordinary application users remain restricted to their own tenant. The existing operations procedure correctly describes fresh-target recovery and manual handling of abandoned staging, so no runbook change was necessary.
+
+Final local regression: **152 backend tests passed** with zero skips and six dependency deprecation warnings in 100.81 seconds. **42 frontend tests passed** in 11 files. The 194 tests included the private workflow and public demo in Chrome at 390, 768, 1024, 1280 and 1440 px. ESLint, TypeScript, Vite production build, Python compilation, Ruff lint/format over 73 files and targeted Pyright passed. Pyright returned zero diagnostics. Semgrep ran 155 rules over 62 source files with zero findings or scanner errors. Python and npm dependency audits reported zero known vulnerabilities. Gitleaks checked local history with redaction, and the repository credential-signature check passed.
+
+**Verdict: READY FOR CONTROLLED HACKATHON DEMONSTRATION.** Use fictional records and the tested local workflow for the private demonstration. Production parser isolation, assistive-technology sign-off and real supplier accuracy remain open. Hosting availability was outside this local review. No publishing, deployment, infrastructure changes or private supplier data were involved.

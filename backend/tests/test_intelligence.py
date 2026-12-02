@@ -117,3 +117,23 @@ def test_benchmark_counts_unpredicted_annotations_and_conflicts_separately():
     with_extra = score_fields("competing_values", category, fields, extra, None)
     assert with_extra["slots"] == counts["slots"]
     assert with_extra["predictions"] == with_extra["outside_schema_predictions"] == 1
+
+
+def test_benchmark_requires_both_annotated_conflict_values_and_pages():
+    from types import SimpleNamespace
+
+    from evaluation.challenge_v2.measure import score_fields
+
+    def correct(refs):
+        candidate = SimpleNamespace(
+            value=None,
+            status="conflicting",
+            alternatives=[SimpleNamespace(page=p, original=v) for p, v in refs],
+        )
+        return score_fields("competing_values", "tax", {}, {"tax_id": candidate}, None)[
+            "correct_conflicts"
+        ]
+
+    assert correct([(1, "DEMO-B1"), (1, "DEMO-A1")]) == 1
+    assert correct([(1, "DEMO-A1"), (1, "DEMO-C1")]) == 0
+    assert correct([(1, "DEMO-A1"), (2, "DEMO-B1")]) == 0

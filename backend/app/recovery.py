@@ -9,6 +9,7 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -150,6 +151,8 @@ def backup(settings, dest, recipient, days):
                     str(stage / "database.dump"),
                 ],
                 env=restore_env(params),
+                stderr=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
                 check=True,
             )
         with tarfile.open(stage / "bundle", "w") as bundle:
@@ -173,6 +176,8 @@ def backup(settings, dest, recipient, days):
                 str(Path(sealed) / "encrypted"),
                 str(stage / "bundle"),
             ],
+            stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
             check=True,
         )
         os.chmod(Path(sealed) / "encrypted", 0o600)
@@ -215,6 +220,8 @@ def restore(settings, archive, identity, root, expected_digest):
                 str(stage / "bundle"),
                 str(archive),
             ],
+            stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
             check=True,
         )
         objects = stage / "objects"
@@ -249,6 +256,8 @@ def restore(settings, archive, identity, root, expected_digest):
                 str(stage / "database.dump"),
             ],
             env=restore_env(params),
+            stderr=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
             check=True,
         )
         with psycopg.connect(**params) as conn:
@@ -290,6 +299,26 @@ def main():
     r.add_argument("--sha256", required=True)
     args = parser.parse_args()
     os.umask(0o077)
+    try:
+        run_action(args)
+    except (
+        OSError,
+        ValueError,
+        psycopg.Error,
+        subprocess.SubprocessError,
+        tarfile.TarError,
+        EOFError,
+    ) as exc:
+        print(
+            json.dumps(
+                {"event": args.action, "outcome": "failed", "error": type(exc).__name__}
+            ),
+            file=sys.stderr,
+        )
+        raise SystemExit(1) from None
+
+
+def run_action(args):
     if args.action == "reconcile":
         counts = reconcile(Settings())
         print(json.dumps(counts))

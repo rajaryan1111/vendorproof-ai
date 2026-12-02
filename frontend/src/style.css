@@ -266,6 +266,9 @@ button:disabled {
   outline: 3px solid #2365a7;
   outline-offset: 3px;
 }
+aside nav a:focus-visible {
+  outline-color: #b5d6cc;
+}
 .filters {
   align-items: end;
   gap: 0.75rem;

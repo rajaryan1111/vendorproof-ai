@@ -83,6 +83,10 @@ def exercise(page, origin, width):
 
     page.goto(origin + "/demo")
     page.get_by_role("link", name="Local walkthrough").click()
+    expect(page.get_by_role("heading", name="Supplier dashboard")).to_be_visible()
+    assert (
+        'navigation "Local workflow steps"' in page.get_by_role("main").aria_snapshot()
+    )
     step("1. Dashboard")
     expect(page.get_by_text("Awaiting bank letter", exact=True)).to_be_visible()
     step("4. Review findings")

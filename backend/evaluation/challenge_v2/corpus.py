@@ -247,7 +247,7 @@ DOCUMENTS = {
         {"account_holder": (1, "[REDACTED]")},
     ),
 }
-CONFLICTS = {("competing_values", "tax_id")}
+CONFLICTS = {("competing_values", "tax_id"): {(1, "DEMO-A1"), (1, "DEMO-B1")}}
 # The second specimen is deliberately the same byte string, with a distinct inventory ID.
 DUPLICATES = {"incorporation_copy": "incorporation"}
 

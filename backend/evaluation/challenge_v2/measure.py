@@ -57,7 +57,10 @@ def score_fields(name, category, fields, candidates, report):
                 counts["conflict_slots"] += 1
                 counts["conflict_single_predictions"] += has_value
                 counts["correct_conflicts"] += bool(
-                    cand and cand.status == "conflicting"
+                    cand
+                    and cand.status == "conflicting"
+                    and {(r.page, r.original) for r in cand.alternatives}
+                    == CONFLICTS[name, field]
                 )
             else:
                 counts["negative_slots"] += 1
@@ -187,7 +190,7 @@ def score():
         ] += 1
     return {
         "dataset": "synthetic-challenge-v2",
-        "scoring_version": 2,
+        "scoring_version": 3,
         "distinct_pdfs": len(DOCUMENTS),
         "duplicate_copies": len(DUPLICATES),
         "extractor": ENGINE,

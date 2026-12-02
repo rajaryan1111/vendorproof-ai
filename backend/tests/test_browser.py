@@ -76,6 +76,23 @@ def test_browser_workflow(tmp_path, drill_databases, width):
     engine.dispose()
 
     def capture(page, name):
+        # Keep raw accessibility snapshots in memory: login fields can contain secrets.
+        tree = page.get_by_role("main").aria_snapshot()
+        if "[level=1]" not in tree:
+            pytest.fail(f"Missing page heading at {name}")
+        expected = {
+            "login": 'textbox "Workspace"',
+            "dashboard": 'heading "Dashboard"',
+            "create": 'textbox "Supplier name"',
+            "upload": 'button "Upload PDF"',
+            "extraction": 'heading "Extraction candidates"',
+            "verification": 'heading "Findings"',
+            "sources": "Page 1",
+            "assignment": 'button "Record assignment"',
+            "resolution": 'heading "Review history"',
+        }
+        if name in expected and expected[name] not in tree:
+            pytest.fail(f"Missing accessible content at {name}")
         directory = os.environ.get("VP_BROWSER_CAPTURE_DIR")
         if directory:
             destination = Path(directory) / str(page.viewport_size["width"])
@@ -142,6 +159,14 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 page.get_by_label("Password").press("Enter")
                 page.get_by_role("heading", name="Dashboard").wait_for()
                 capture(page, "dashboard")
+                page.get_by_role("link", name="Dashboard", exact=True).focus()
+                page.keyboard.press("Tab")
+                indicator = page.get_by_role("link", name="Exceptions", exact=True)
+                expect(indicator).to_be_focused()
+                assert (
+                    indicator.evaluate("e => getComputedStyle(e).outlineColor")
+                    == "rgb(181, 214, 204)"
+                )
                 page.get_by_role("link", name="Organization").click()
                 expect(
                     page.get_by_role("heading", name="Workspace members")
@@ -156,6 +181,10 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 expect(page.get_by_role("main")).to_be_focused()
                 capture(page, "directory")
                 page.get_by_text("Create supplier", exact=True).click()
+                expect(
+                    page.get_by_role("heading", name="Create supplier")
+                ).to_be_visible()
+                capture(page, "create")
                 page.get_by_role("button", name="Save supplier").click()
                 assert not page.get_by_label("Supplier name").evaluate(
                     "el=>el.validity.valid"
@@ -163,6 +192,8 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 page.get_by_label("Supplier name").fill("Synthetic supplier")
                 page.get_by_role("button", name="Save supplier").click()
                 page.get_by_role("link", name="Supplier directory").click()
+                headers = page.get_by_role("table").get_by_role("columnheader")
+                expect(headers).to_have_text(["Supplier", "Review status"])
                 page.get_by_role("link", name="Synthetic supplier").click()
                 page.get_by_text("Edit supplier", exact=True).click()
                 page.get_by_label("Supplier name").fill("Updated synthetic supplier")
@@ -737,6 +768,9 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                     "Enter"
                 )
                 assert dismissed == ["Archive this supplier?"]
+                expect(
+                    page.get_by_role("button", name="Archive supplier", exact=True)
+                ).to_be_focused()
                 expect(
                     page.get_by_role("heading", name="Updated synthetic supplier")
                 ).to_be_visible()

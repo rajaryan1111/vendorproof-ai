@@ -33,15 +33,17 @@ def child(stage):
     def interrupt(*args, **kwargs):
         os._exit(73)
 
-    if stage == "restore":
+    if stage in ("restore", "restore_before_publish"):
         run = subprocess.run
 
         def interrupt_restore(command, **kwargs):
-            if command[0] == "pg_restore":
+            if stage == "restore" and command[0] == "pg_restore":
                 interrupt()
             return run(command, **kwargs)
 
         subprocess.run = interrupt_restore
+        if stage == "restore_before_publish":
+            Path.rename = interrupt
         restore(
             settings,
             Path(request["archive"]),
@@ -146,7 +148,28 @@ def test_crash_boundaries_and_recovery(tmp_path, drill_databases, monkeypatch):
         )
         assert proc.returncode == 73, (stage, proc.returncode)
 
-    orphans = 0
+    # Reject a first-version upload at COMMIT, after its ordinary file write.
+    with psycopg.connect(**db_params(settings)) as conn:
+        conn.execute("""
+          CREATE FUNCTION drill_reject_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN RAISE EXCEPTION 'synthetic commit failure'; END $$;
+          CREATE CONSTRAINT TRIGGER drill_reject_insert AFTER INSERT ON documents
+          DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION drill_reject_commit()
+        """)
+    with TestClient(
+        client.app, raise_server_exceptions=False, headers={"X-VP-Request": "1"}
+    ) as failing:
+        failing.cookies.set("vp_session", client.cookies["vp_session"])
+        rejected = failing.post(docs, headers=HEADERS, content=pdf)
+        assert (
+            rejected.status_code == 500
+            and b"synthetic commit failure" not in rejected.content
+        )
+    with psycopg.connect(**db_params(settings)) as conn:
+        conn.execute("DROP TRIGGER drill_reject_insert ON documents")
+    assert [row["id"] for row in client.get(docs).json()] == [key]
+    orphans = 1
+    assert reconcile(settings)["orphaned"] == orphans
     for stage in (
         "queue",
         "before_write",
@@ -207,6 +230,35 @@ def test_crash_boundaries_and_recovery(tmp_path, drill_databases, monkeypatch):
         and report["document_id"] == document
     )
 
+    # Add another tenant only after the single-tenant crash counts have been checked.
+    other_password = secrets.token_urlsafe(32)
+    with engine.begin() as conn:
+        provision(conn, "second", "second@example.invalid", other_password, "admin")
+    second = TestClient(create_app(settings), headers={"X-VP-Request": "1"})
+    second_login = {
+        "workspace": "second",
+        "email": "second@example.invalid",
+        "password": other_password,
+    }
+    assert second.post("/api/v1/login", json=second_login).is_success
+    second_sid = second.post(
+        "/api/v1/suppliers", json={"name": "Second supplier"}
+    ).json()["id"]
+    second_docs = f"/api/v1/suppliers/{second_sid}/documents"
+    second_pdf = make_pdf(
+        {
+            "pages": ["Insurance certificate for fictional second tenant"],
+            "media": ["native"],
+        }
+    )
+    second_key = second.post(second_docs, headers=HEADERS, content=second_pdf).json()[
+        "id"
+    ]
+    assert reconcile(settings)["orphaned"] == 4
+    with psycopg.connect(**db_params(settings)) as writer:
+        writer.execute("LOCK TABLE documents IN ROW EXCLUSIVE MODE")
+        with pytest.raises(psycopg.errors.LockNotAvailable):
+            reconcile(settings)
     identity = tmp_path / "identity"
     subprocess.run(["age-keygen", "-o", str(identity)], check=True, capture_output=True)
     recipient = subprocess.check_output(
@@ -236,10 +288,10 @@ def test_crash_boundaries_and_recovery(tmp_path, drill_databases, monkeypatch):
         check=False,
     )
     assert interrupted.returncode == 73 and not restored.exists()
-    assert restore(target, archive, identity, restored, digest(archive)) == 2
+    assert restore(target, archive, identity, restored, digest(archive)) == 3
     for _ in range(2):
         assert reconcile(target) == {
-            "referenced": 2,
+            "referenced": 3,
             "missing": 0,
             "damaged": 0,
             "orphaned": 0,
@@ -250,6 +302,21 @@ def test_crash_boundaries_and_recovery(tmp_path, drill_databases, monkeypatch):
             == (restored / tenant / document).read_bytes()
             == pdf
         )
+    with TestClient(
+        create_app(target.model_copy(update={"cookie_secure": False})),
+        headers={"X-VP-Request": "1"},
+    ) as recovered:
+        assert recovered.post("/api/v1/login", json=second_login).is_success
+        assert recovered.get(second_docs + "/" + second_key).content == second_pdf
+        assert recovered.get(docs + "/" + document).status_code == 404
+        assert recovered.post(
+            "/api/v1/login",
+            json={"workspace": "drill", "email": email, "password": pwd},
+        ).is_success
+        assert recovered.get(docs + "/" + document).content == pdf
+        assert recovered.get(second_docs + "/" + second_key).status_code == 404
+    second.close()
+    second.app.state.engine.dispose()
     with pytest.raises(ValueError, match="new object directory"):
         restore(target, archive, identity, restored, digest(archive))
     stored = restored / tenant / document
@@ -264,6 +331,79 @@ def test_crash_boundaries_and_recovery(tmp_path, drill_databases, monkeypatch):
         backup(target, tmp_path / "vault", recipient, 1)
     assert original.read_bytes() == pdf
     engine.dispose()
+
+
+def test_interruption_after_database_restore_keeps_target_offline(
+    tmp_path, drill_databases
+):
+    root = tmp_path / "source"
+    root.mkdir(mode=0o700)
+    source = Settings(database_url=drill_databases[0], storage_root=root)
+    target = Settings(
+        database_url=drill_databases[1], storage_root=tmp_path / "new-root"
+    )
+    identity = tmp_path / "identity"
+    subprocess.run(["age-keygen", "-o", str(identity)], check=True, capture_output=True)
+    recipient = subprocess.check_output(
+        ["age-keygen", "-y", str(identity)], text=True
+    ).strip()
+    archive = backup(source, tmp_path / "vault", recipient, 1)
+    result = subprocess.run(
+        [sys.executable, __file__, "restore_before_publish"],
+        input=json.dumps(
+            {
+                "archive": str(archive),
+                "identity": str(identity),
+                "digest": digest(archive),
+            }
+        ),
+        env={
+            **os.environ,
+            "VP_DATABASE_URL": drill_databases[1],
+            "VP_STORAGE_ROOT": str(target.storage_root),
+            "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+        },
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=20,
+    )
+    assert result.returncode == 73 and not target.storage_root.exists()
+    with psycopg.connect(**db_params(target)) as conn:
+        assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
+            "007_upload_retry",
+        )
+    with pytest.raises(ValueError, match="empty database"):
+        restore(target, archive, identity, target.storage_root, digest(archive))
+
+
+def test_recovery_failure_log_omits_private_path(tmp_path):
+    marker = "fictional-supplier-marker"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.recovery",
+            "restore",
+            "--archive",
+            str(tmp_path / marker),
+            "--identity",
+            str(tmp_path / "identity"),
+            "--objects",
+            str(tmp_path / "unused"),
+            "--sha256",
+            "0" * 64,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1 and not result.stdout
+    assert json.loads(result.stderr) == {
+        "event": "restore",
+        "outcome": "failed",
+        "error": "FileNotFoundError",
+    }
 
 
 if __name__ == "__main__":

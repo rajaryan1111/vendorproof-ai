@@ -87,6 +87,9 @@ it("reports transfer separately from server acceptance and supports a manual ret
     /temporarily unavailable/i,
   );
   fireEvent.click(screen.getByRole("button", { name: "Retry upload" }));
+  const firstUrl = new URL(transport.open.mock.calls[0][1], "http://localhost");
+  expect(firstUrl.searchParams.get("upload_id")).toMatch(/^[a-f0-9-]{36}$/);
+  expect(transport.open.mock.calls[1]).toEqual(transport.open.mock.calls[0]);
   transport.status = 201;
   transport.response = { id: "stored-id", status: "stored" };
   act(() => transport.onload());

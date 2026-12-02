@@ -71,9 +71,14 @@ def exercise(page, origin, width):
     page.on("popup", lambda _: popups.append(True))
 
     def step(name):
-        page.get_by_role("navigation", name="Local workflow steps").get_by_role(
+        link = page.get_by_role("navigation", name="Local workflow steps").get_by_role(
             "link", name=name
-        ).click()
+        )
+        changed = link.get_attribute("aria-current") != "step"
+        link.focus()
+        page.keyboard.press("Enter")
+        if changed:
+            expect(page.locator(".walk-panel h2:visible").first).to_be_focused()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     page.goto(origin + "/demo")
@@ -84,7 +89,22 @@ def exercise(page, origin, width):
     expect(
         page.get_by_text("The bank-holder check needs two documents.", exact=False)
     ).to_be_visible()
-    step("2. Upload a PDF")
+    navigation = page.get_by_role("navigation", name="Local workflow steps")
+    navigation.get_by_role("link", name="1. Dashboard").focus()
+    page.keyboard.press("Tab")
+    expect(navigation.get_by_role("link", name="2. Upload a PDF")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(
+        page.get_by_role("heading", name="Attach a sample bank letter")
+    ).to_be_focused()
+    page.keyboard.press("Tab")
+    edition = page.get_by_role("combobox", name="Bank letter edition")
+    expect(edition).to_be_focused()
+    page.keyboard.press("s")
+    expect(edition).to_have_value("scan")
+    page.keyboard.press("Tab")
+    expect(page.get_by_role("button", name="Use sample PDF")).to_be_focused()
+    edition.select_option("original")
     selector = page.get_by_label("Choose a sample PDF")
     for name, mime, data, expected in (
         ("wrong.txt", "text/plain", b"example", "Choose a PDF file"),
@@ -176,7 +196,7 @@ def exercise(page, origin, width):
     assert not errors and not failures, (errors, failures)
 
 
-@pytest.mark.parametrize("width", [390, 768, 1024, 1440])
+@pytest.mark.parametrize("width", [390, 768, 1024, 1280, 1440])
 def test_interactive_public_walkthrough(walkthrough_origin, width):
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
@@ -205,7 +225,7 @@ def test_coverage_form_submits_and_recovers_locally(walkthrough_origin, javascri
             }
             for name, value in values.items():
                 page.locator(f'[name="{name}"]').fill(value)
-            page.get_by_role("button", name="Check work dates").click()
+            page.get_by_role("button", name="Check work dates").press("Enter")
             expect(
                 page.get_by_text("1 of 2 scheduled days", exact=False)
             ).to_be_visible()
@@ -214,7 +234,7 @@ def test_coverage_form_submits_and_recovers_locally(walkthrough_origin, javascri
                 for name, value in values.items():
                     page.locator(f'[name="{name}"]').fill(value)
             page.locator('[name="work_end"]').fill("2028-02-29")
-            page.get_by_role("button", name="Check work dates").click()
+            page.get_by_role("button", name="Check work dates").press("Enter")
             expect(page.get_by_role("heading", name="Work dates fit")).to_be_visible()
         finally:
             browser.close()

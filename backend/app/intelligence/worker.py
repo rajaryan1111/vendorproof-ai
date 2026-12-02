@@ -13,7 +13,7 @@ from sqlalchemy import text
 
 from ..config import Settings
 from ..db import engine_for, query
-from ..documents import PrivateFiles
+from ..private_files import PrivateFiles
 from .child import command
 from .schema import ENGINE, SCHEMA, Report
 
@@ -31,11 +31,11 @@ ERRORS = {
 
 
 def execute(job, settings):
-    path = PrivateFiles(settings.storage_root).path(
+    source = PrivateFiles(settings.storage_root).reader(
         job.organization_id, job.document_id
     )
     with (
-        path.open("rb") as stream,
+        source as stream,
         subprocess.Popen(
             command(
                 "app.intelligence.runner",

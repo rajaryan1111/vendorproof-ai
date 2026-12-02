@@ -20,6 +20,7 @@ export function DocumentUpload({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const active = useRef<XMLHttpRequest | null>(null);
+  const retryId = useRef<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(
     () => () => {
@@ -38,6 +39,7 @@ export function DocumentUpload({
             next.name.length > 160
           ? "Choose a nonempty PDF with a plain filename."
           : "";
+    retryId.current = null;
     setFile(problem ? undefined : next);
     setError(problem);
     setMessage("");
@@ -49,13 +51,12 @@ export function DocumentUpload({
     setBusy(true);
     setError("");
     setMessage("Transferring PDF…");
+    retryId.current ??= crypto.randomUUID();
+    const query = new URLSearchParams({ upload_id: retryId.current });
+    if (replacement) query.set("replaces", replacement);
     xhr.open(
       "POST",
-      apiBase +
-        "/suppliers/" +
-        supplierId +
-        "/documents" +
-        (replacement ? "?replaces=" + encodeURIComponent(replacement) : ""),
+      apiBase + "/suppliers/" + supplierId + "/documents?" + query,
     );
     xhr.withCredentials = true;
     xhr.timeout = 90000;
@@ -144,7 +145,10 @@ export function DocumentUpload({
             Document version
             <select
               value={replacement}
-              onChange={(e) => setReplacement(e.target.value)}
+              onChange={(e) => {
+                retryId.current = null;
+                setReplacement(e.target.value);
+              }}
             >
               <option value="">New document</option>
               {documents.map((d) => (

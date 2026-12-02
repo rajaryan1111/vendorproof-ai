@@ -123,7 +123,7 @@ function SampleIntake({
   }
   return (
     <>
-      <h2>Attach a sample bank letter</h2>
+      <h2 tabIndex={-1}>Attach a sample bank letter</h2>
       <p>
         The registration is on file. Choose a fictional bank letter to compare.
         Files you select stay in this browser. Only the four published sample
@@ -188,7 +188,7 @@ function SampleIntake({
         </div>
       </div>
       {busy && <progress aria-label="Checking sample PDF" />}
-      {message && <p role="status">{message}</p>}
+      <p role="status">{message}</p>
       {error && <p role="alert">{error}</p>}
       {current && <p>Current attachment · {letters[current.id]}</p>}
     </>
@@ -234,6 +234,13 @@ export function WorkflowTour({ stepId }: { stepId: string | null }) {
     steps.findIndex((s) => s[0] === stepId),
   );
   const step = steps[index][0];
+  const panel = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    panel.current?.querySelector<HTMLElement>("h2:not([hidden] h2)")?.focus();
+  }, [step]);
   const registration = packet.cases[0].citations.find(
     (c) => c.file === "registration",
   )!;
@@ -263,10 +270,10 @@ export function WorkflowTour({ stepId }: { stepId: string | null }) {
           </Link>
         ))}
       </nav>
-      <div className="walk-panel">
+      <div className="walk-panel" ref={panel}>
         {step === "dashboard" && (
           <>
-            <h2>Supplier dashboard</h2>
+            <h2 tabIndex={-1}>Supplier dashboard</h2>
             <dl className="walk-stats">
               {[
                 ["Total suppliers", 1],
@@ -305,7 +312,7 @@ export function WorkflowTour({ stepId }: { stepId: string | null }) {
         )}
         {step === "extraction" && (
           <>
-            <h2>Recorded extraction</h2>
+            <h2 tabIndex={-1}>Recorded extraction</h2>
             <p>
               Inspect each value against its source. The registration does not
               supply a registration number.
@@ -329,7 +336,7 @@ export function WorkflowTour({ stepId }: { stepId: string | null }) {
           </>
         )}
         <div hidden={step !== "verification"}>
-          <h2>Review findings</h2>
+          <h2 tabIndex={-1}>Review findings</h2>
           {current ? (
             <div key={current.id}>
               <p className="walk-tag">

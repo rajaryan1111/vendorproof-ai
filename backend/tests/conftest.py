@@ -1,19 +1,24 @@
+import os
 import secrets
 from uuid import uuid4
 
+import psycopg
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
+from psycopg import sql
+from sqlalchemy.engine import make_url
 
 from app.config import Settings
 from app.db import engine_for
 from app.main import create_app
 from app.provision import provision
+from app.recovery import db_params
 
 
 @pytest.fixture
 def accounts(tmp_path, monkeypatch):
-    import os
-
     url = os.environ.get("VP_TEST_DATABASE_URL")
     if not url:
         pytest.fail(
@@ -49,3 +54,30 @@ def accounts(tmp_path, monkeypatch):
     for client in clients.values():
         client.close()
     app.state.engine.dispose()
+
+
+@pytest.fixture
+def drill_databases(monkeypatch):
+    original = Settings(database_url=os.environ["VP_TEST_DATABASE_URL"])
+    params = db_params(original)
+    names = ["vp_drill_" + uuid4().hex for _ in range(2)]
+    with psycopg.connect(**params, autocommit=True) as conn:
+        for name in names:
+            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        try:
+            urls = [
+                make_url(str(original.database_url))
+                .set(database=n)
+                .render_as_string(hide_password=False)
+                for n in names
+            ]
+            monkeypatch.setenv("VP_DATABASE_URL", urls[0])
+            command.upgrade(Config("alembic.ini"), "head")
+            yield urls
+        finally:
+            for name in names:
+                conn.execute(
+                    sql.SQL("DROP DATABASE {} WITH (FORCE)").format(
+                        sql.Identifier(name)
+                    )
+                )

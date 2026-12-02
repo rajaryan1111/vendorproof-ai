@@ -2,7 +2,7 @@ import hashlib
 import os
 import re
 import subprocess
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -12,40 +12,13 @@ from .auth import identity, writer
 from .db import db, query
 from .intelligence.child import command
 from .intelligence.jobs import enqueue
+from .intelligence.limits import MAX_BYTES
+from .private_files import PrivateFiles
 from .resolution.service import validate_upload
 from .safety import scan
 from .suppliers import event, lookup
 
 router = APIRouter(prefix="/api/v1/suppliers/{sid}/documents")
-LIMIT = 5 * 1024 * 1024
-
-
-class PrivateFiles:
-    def __init__(self, root):
-        self.root = root
-
-    def path(self, tenant, key):
-        return self.root / str(tenant) / str(key)
-
-    def put(self, tenant, key, data):
-        path = self.path(tenant, key)
-        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # Only unlink a file this call created. A key collision belongs to another write.
-        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        try:
-            with os.fdopen(fd, "wb") as file:
-                file.write(data)
-                file.flush()
-                os.fsync(file.fileno())
-            for directory in (path.parent, path.parent.parent):
-                dir_fd = os.open(directory, os.O_RDONLY)
-                try:
-                    os.fsync(dir_fd)
-                finally:
-                    os.close(dir_fd)
-        except OSError:
-            path.unlink(missing_ok=True)
-            raise
 
 
 def validate_pdf(data, settings):
@@ -111,6 +84,7 @@ async def upload(
     replaces: UUID | None = None,
     finding_id: UUID | None = None,
     request_id: UUID | None = None,
+    upload_id: UUID | None = None,
     x_filename: str = Header(max_length=160),
     user=Depends(writer, scope="function"),
     conn=Depends(db, scope="function"),
@@ -124,7 +98,7 @@ async def upload(
         raise HTTPException(409)
     data = bytearray()
     async for chunk in request.stream():
-        if len(data) + len(chunk) > LIMIT:
+        if len(data) + len(chunk) > MAX_BYTES:
             raise HTTPException(413)
         data.extend(chunk)
     scanned = await run_in_threadpool(scan, data, request.app.state.settings)
@@ -132,6 +106,26 @@ async def upload(
     if lookup(conn, user, sid, True).archived:
         raise HTTPException(409)
     digest = hashlib.sha256(data).hexdigest()
+    token = uuid5(user.actor, str(upload_id)) if upload_id else None
+    if token:
+        if finding_id or request_id:
+            raise HTTPException(422)
+        previous = query(
+            conn,
+            """SELECT id, digest, replaces, filename, archived FROM documents
+               WHERE organization_id=:tenant AND supplier_id=:sid AND intake_token=:token""",
+            tenant=user.tenant,
+            sid=sid,
+            token=token,
+        ).first()
+        if previous:
+            if previous.archived or (
+                previous.digest,
+                previous.replaces,
+                previous.filename,
+            ) != (digest, replaces, x_filename):
+                raise HTTPException(409)
+            return {"id": previous.id, "status": "stored"}
     if finding_id or request_id:
         duplicate = validate_upload(
             conn, user, sid, finding_id, request_id, replaces, digest
@@ -149,7 +143,7 @@ async def upload(
     key = uuid4()
     query(
         conn,
-        "INSERT INTO documents(id,organization_id,supplier_id,filename,bytes,digest,replaces,scanned_digest) VALUES(:key,:tenant,:sid,:name,:size,:digest,:replaces,:scan)",
+        "INSERT INTO documents(id,organization_id,supplier_id,filename,bytes,digest,replaces,scanned_digest,intake_token) VALUES(:key,:tenant,:sid,:name,:size,:digest,:replaces,:scan,:token)",
         key=key,
         tenant=user.tenant,
         sid=sid,
@@ -157,6 +151,7 @@ async def upload(
         size=len(data),
         digest=digest,
         scan=digest if scanned else None,
+        token=token,
         replaces=replaces,
     )
     if finding_id:
@@ -200,12 +195,8 @@ def download(
     if settings.environment == "production" and row.scanned_digest != row.digest:
         raise HTTPException(409)
     try:
-        with (
-            PrivateFiles(settings.storage_root)
-            .path(user.tenant, key)
-            .open("rb") as stream
-        ):
-            data = stream.read(LIMIT + 1)
+        with PrivateFiles(settings.storage_root).reader(user.tenant, key) as stream:
+            data = stream.read(MAX_BYTES + 1)
     except FileNotFoundError as exc:
         raise HTTPException(409) from exc
     except OSError as exc:

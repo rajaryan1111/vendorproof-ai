@@ -9,21 +9,16 @@ from pathlib import Path
 from urllib.request import urlopen
 from uuid import uuid4
 
-import psycopg
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
 from playwright.sync_api import expect, sync_playwright
-from psycopg import sql
-from sqlalchemy.engine import make_url
 
 from app.config import Settings
 from app.db import engine_for
 from app.main import create_app
 from app.operations import probes
 from app.provision import provision
-from app.recovery import backup, db_params, digest, restore
+from app.recovery import backup, digest, restore
 from evaluation.rehearsal import ORIGINALS, rehearsal_pdf
 from evaluation.v1.fixtures import make_pdf
 
@@ -50,33 +45,6 @@ def start(command, cwd, env, url):
 def stop(proc):
     proc.terminate()
     proc.wait(timeout=10)
-
-
-@pytest.fixture
-def drill_databases(monkeypatch):
-    original = Settings(database_url=os.environ["VP_TEST_DATABASE_URL"])
-    params = db_params(original)
-    names = ["vp_drill_" + uuid4().hex for _ in range(2)]
-    with psycopg.connect(**params, autocommit=True) as conn:
-        for name in names:
-            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
-        try:
-            urls = [
-                make_url(str(original.database_url))
-                .set(database=n)
-                .render_as_string(hide_password=False)
-                for n in names
-            ]
-            monkeypatch.setenv("VP_DATABASE_URL", urls[0])
-            command.upgrade(Config("alembic.ini"), "head")
-            yield urls
-        finally:
-            for name in names:
-                conn.execute(
-                    sql.SQL("DROP DATABASE {} WITH (FORCE)").format(
-                        sql.Identifier(name)
-                    )
-                )
 
 
 @pytest.mark.parametrize(
@@ -142,13 +110,36 @@ def test_browser_workflow(tmp_path, drill_databases, width):
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome")
                 page = browser.new_page(viewport={"width": width, "height": 844})
+                runtime_errors = []
+
+                def observe_session(tab):
+                    tab.on("pageerror", lambda error: runtime_errors.append(str(error)))
+                    tab.on(
+                        "response",
+                        lambda response: (
+                            runtime_errors.append(f"HTTP {response.status}")
+                            if response.status >= 500
+                            else None
+                        ),
+                    )
+                    tab.on(
+                        "console",
+                        lambda message: (
+                            runtime_errors.append(message.text)
+                            if message.type == "error"
+                            and not message.text.startswith("Failed to load resource:")
+                            else None
+                        ),
+                    )
+
+                observe_session(page)
                 page.goto(front)
                 page.get_by_role("heading", name="Sign in").wait_for()
                 capture(page, "login")
                 page.get_by_label("Workspace").fill(workspace)
                 page.get_by_label("Email").fill(email)
                 page.get_by_label("Password").fill(password)
-                page.get_by_role("button", name="Sign in").click()
+                page.get_by_label("Password").press("Enter")
                 page.get_by_role("heading", name="Dashboard").wait_for()
                 capture(page, "dashboard")
                 page.get_by_role("link", name="Organization").click()
@@ -162,6 +153,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 capture(page, "organization")
                 page.get_by_role("link", name="Suppliers", exact=True).click()
                 page.get_by_role("heading", name="Supplier directory").wait_for()
+                expect(page.get_by_role("main")).to_be_focused()
                 capture(page, "directory")
                 page.get_by_text("Create supplier", exact=True).click()
                 page.get_by_role("button", name="Save supplier").click()
@@ -189,7 +181,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                     }
                 )
                 capture(page, "upload")
-                page.get_by_role("button", name="Upload PDF").click()
+                page.get_by_role("button", name="Upload PDF").press("Enter")
                 expect(page.get_by_text("synthetic.pdf", exact=True)).to_be_visible()
                 capture(page, "processing")
                 link = page.get_by_role("link", name="Download")
@@ -206,7 +198,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 expect(
                     page.get_by_role("button", name="View extraction 1")
                 ).to_be_visible(timeout=12000)
-                page.get_by_role("button", name="View extraction 1").click()
+                page.get_by_role("button", name="View extraction 1").press("Enter")
                 expect(
                     page.get_by_role("heading", name="Extraction candidates")
                 ).to_be_visible()
@@ -325,8 +317,9 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                     .first
                 )
                 panel.get_by_text("Source evidence (2)", exact=True).click()
-                panel.get_by_role("button", name="Open cited span").first.click()
-                expect(panel.get_by_role("status")).to_contain_text("Page 1")
+                panel.get_by_role("button", name="Open cited span").first.press("Enter")
+                expect(panel.get_by_role("status").first).to_contain_text("Page 1")
+                expect(panel.get_by_role("status").nth(1)).to_be_empty()
 
                 capture(page, "sources")
                 repeat = page.request.post(
@@ -346,6 +339,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 ).ok
                 assert viewer.request.get(source_url).status == 403
                 reviewed = viewer.new_page()
+                observe_session(reviewed)
                 reviewed.goto(page.url)
                 expect(
                     reviewed.get_by_role("heading", name="Findings", exact=True)
@@ -393,7 +387,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                     "Review the cited account holder discrepancy."
                 )
                 capture(page, "assignment")
-                page.get_by_role("button", name="Record assignment").click()
+                page.get_by_role("button", name="Record assignment").press("Enter")
                 expect(
                     page.get_by_text("Assignment recorded", exact=True)
                 ).to_be_visible()
@@ -417,7 +411,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                         exact=True,
                     ).first
                 ).to_be_visible()
-                reviewed.get_by_role("button", name="Save draft").click()
+                reviewed.get_by_role("button", name="Save draft").press("Enter")
                 expect(
                     reviewed.get_by_text("Revision 1 ·", exact=False)
                 ).to_be_visible()
@@ -425,7 +419,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                 reviewed.get_by_role(
                     "button", name="Thank you for your assistance."
                 ).click()
-                reviewed.get_by_role("button", name="Save draft").click()
+                reviewed.get_by_role("button", name="Save draft").press("Enter")
                 expect(
                     reviewed.get_by_text("Revision 2 ·", exact=False)
                 ).to_be_visible()
@@ -692,6 +686,7 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                                 assert local(result_url).json()["id"] == run_id
                     restored_app.state.engine.dispose()
                 page.goto(supplier_page)
+                assert not runtime_errors
                 viewer.close()
                 stop(api_proc)
                 api_proc = server()
@@ -731,6 +726,20 @@ def test_browser_workflow(tmp_path, drill_databases, width):
                     for ref in f["evidence"]
                     if ref["document"] == cited_doc
                 )
+                dismissed = []
+
+                def cancel_archive(dialog):
+                    dismissed.append(dialog.message)
+                    dialog.dismiss()
+
+                page.once("dialog", cancel_archive)
+                page.get_by_role("button", name="Archive supplier", exact=True).press(
+                    "Enter"
+                )
+                assert dismissed == ["Archive this supplier?"]
+                expect(
+                    page.get_by_role("heading", name="Updated synthetic supplier")
+                ).to_be_visible()
                 capture(page, "supplier")
                 page.get_by_role("button", name="Sign out").click()
                 expect(page.get_by_role("heading", name="Sign in")).to_be_visible()

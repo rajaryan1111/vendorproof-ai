@@ -14,6 +14,7 @@ from sqlalchemy import Uuid, column, func, select, table, text
 
 from .config import Settings
 from .db import engine_for, query
+from .private_files import PrivateFiles
 
 
 def probes(settings, engine, backup_dir, backup_hours=26):
@@ -99,8 +100,8 @@ def scan_backlog(settings, engine):
             "SELECT id,organization_id,digest FROM documents WHERE scanned_digest IS NULL ORDER BY id LIMIT 20 FOR UPDATE SKIP LOCKED",
         ).all()
         for row in rows:
-            with (settings.storage_root / str(row.organization_id) / str(row.id)).open(
-                "rb"
+            with PrivateFiles(settings.storage_root).reader(
+                row.organization_id, row.id
             ) as stream:
                 data = stream.read(5 * 1024**2 + 1)
             if (
@@ -152,7 +153,7 @@ def main():
                     conn.execute(
                         text("SELECT version_num FROM alembic_version")
                     ).scalar_one()
-                    != "006_member_access"
+                    != "007_upload_retry"
                 ):
                     raise ValueError("Migration required")
             print(json.dumps({"operation": "preflight", "outcome": "ready"}))

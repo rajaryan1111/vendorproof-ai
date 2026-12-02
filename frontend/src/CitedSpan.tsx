@@ -44,7 +44,7 @@ export function CitedSpan({ path, digest, page, label }: Props) {
       <button type="button" disabled={busy} onClick={() => void inspect()}>
         {label}
       </button>
-      {message && <span role="status">{message}</span>}
+      <span role="status">{message}</span>
     </>
   );
 }

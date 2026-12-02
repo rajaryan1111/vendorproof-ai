@@ -36,6 +36,54 @@ def duration(samples):
     }
 
 
+def score_fields(name, category, fields, candidates, report):
+    counts = Counter()
+    expected_fields = (
+        set(SLOTS[category])
+        | set(fields)
+        | {field for doc, field in CONFLICTS if doc == name}
+    )
+    for field in expected_fields | set(candidates):
+        annotation = fields.get(field)
+        cand = candidates.get(field)
+        has_value = bool(cand and cand.value is not None)
+        counts["predictions"] += has_value
+        if field not in expected_fields:
+            counts["outside_schema_predictions"] += has_value
+            continue
+        counts.update(slots=1, abstentions=not has_value)
+        if annotation is None:
+            if (name, field) in CONFLICTS:
+                counts["conflict_slots"] += 1
+                counts["conflict_single_predictions"] += has_value
+                counts["correct_conflicts"] += bool(
+                    cand and cand.status == "conflicting"
+                )
+            else:
+                counts["negative_slots"] += 1
+                counts["spurious"] += has_value
+            continue
+        page, literal, *normalized = annotation
+        counts["positive_slots"] += 1
+        exact = bool(has_value and cand.value == literal)
+        counts["exact"] += exact
+        expected_norm = normalized[0] if normalized else literal
+        counts["normalized"] += bool(
+            has_value
+            and cand.normalized == expected_norm
+            and (expected_norm is not None or exact)
+        )
+        ref = cand.source if cand else None
+        counts["localized"] += bool(
+            exact
+            and ref
+            and ref.page == page
+            and report.pages[page - 1].segments[ref.segment].text[ref.start : ref.end]
+            == literal
+        )
+    return counts
+
+
 def score():
     totals = Counter()
     docs, reports, errors, per_document = {}, {}, {}, {}
@@ -83,44 +131,13 @@ def score():
                 reference_words=len(expected.split()),
             )
         candidates = {c.key: c for c in report.candidates} if report else {}
-        for field in set(SLOTS[category]) | set(candidates):
-            annotation = fields.get(field)
-            cand = candidates.get(field)
-            has_value = bool(cand and cand.value is not None)
-            counts.update(slots=1, predictions=has_value, abstentions=not has_value)
-            if annotation is None:
-                counts["negative_slots"] += 1
-                counts["spurious"] += has_value
-                if (name, field) in CONFLICTS:
-                    counts["correct_conflicts"] += bool(
-                        cand and cand.status == "conflicting"
-                    )
-                continue
-            page, literal, *normalized = annotation
-            counts["positive_slots"] += 1
-            exact = bool(has_value and cand.value == literal)
-            counts["exact"] += exact
-            expected_norm = normalized[0] if normalized else literal
-            counts["normalized"] += bool(
-                has_value
-                and cand.normalized == expected_norm
-                and (expected_norm is not None or exact)
-            )
-            ref = cand.source if cand else None
-            counts["localized"] += bool(
-                exact
-                and ref
-                and ref.page == page
-                and report.pages[page - 1]
-                .segments[ref.segment]
-                .text[ref.start : ref.end]
-                == literal
-            )
+        counts.update(score_fields(name, category, fields, candidates, report))
         totals.update(counts)
         per_document[name] = {
             "category": report.classification.category if report else None,
             "expected_category": category,
             "exact": counts["exact"],
+            "exact_with_citation": counts["localized"],
             "annotated_values": counts["positive_slots"],
         }
         if counts["ocr_pages"]:
@@ -143,7 +160,7 @@ def score():
     v = Counter()
     misses = []
     for packet, rule, expected, rules in PACKETS:
-        policy = Policy(legal_suffix_aliases=True, rules=rules)
+        policy = Policy.model_validate({"legal_suffix_aliases": True, "rules": rules})
         started = perf_counter()
         _, _, results = evaluate([docs[k] for k in packet], policy, date(2026, 12, 1))
         verify_time.append(perf_counter() - started)
@@ -170,6 +187,7 @@ def score():
         ] += 1
     return {
         "dataset": "synthetic-challenge-v2",
+        "scoring_version": 2,
         "distinct_pdfs": len(DOCUMENTS),
         "duplicate_copies": len(DUPLICATES),
         "extractor": ENGINE,

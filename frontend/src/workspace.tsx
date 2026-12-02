@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   Form,
   Link,
@@ -6,6 +7,7 @@ import {
   redirect,
   useActionData,
   useLoaderData,
+  useLocation,
   useNavigation,
   useNavigate,
   useOutletContext,
@@ -256,6 +258,13 @@ function json(method: string, body: unknown) {
 export function Shell() {
   const user = useLoaderData() as Account;
   const nav = useNavigation();
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (previousPath.current !== pathname) main.current?.focus();
+    previousPath.current = pathname;
+  }, [pathname]);
   return (
     <>
       <a className="skip" href="#workspace">
@@ -274,7 +283,7 @@ export function Shell() {
           )}
         </nav>
       </aside>
-      <main id="workspace" tabIndex={-1}>
+      <main ref={main} id="workspace" tabIndex={-1}>
         <header>
           <div className="account">
             <strong>{user.workspace}</strong>

@@ -100,3 +100,20 @@ def test_rotated_challenge_recovers_cited_field(fixture):
     x0, y0, x1, y1 = segment.bbox
     width, height = (540, 720) if fixture == "inverted" else (720, 540)
     assert 0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height
+
+
+def test_benchmark_counts_unpredicted_annotations_and_conflicts_separately():
+    from types import SimpleNamespace
+
+    from evaluation.challenge_v2.measure import SLOTS, score_fields
+
+    category = next(iter(SLOTS))
+    fields = {"extra_annotated_field": (1, "Known value")}
+    counts = score_fields("competing_values", category, fields, {}, None)
+    assert counts["positive_slots"] == 1 and counts["exact"] == 0
+    assert counts["conflict_slots"] == 1 and counts["correct_conflicts"] == 0
+    assert counts["negative_slots"] == len(set(SLOTS[category]) - {"tax_id"})
+    extra = {"unannotated_prediction": SimpleNamespace(value="fictional")}
+    with_extra = score_fields("competing_values", category, fields, extra, None)
+    assert with_extra["slots"] == counts["slots"]
+    assert with_extra["predictions"] == with_extra["outside_schema_predictions"] == 1

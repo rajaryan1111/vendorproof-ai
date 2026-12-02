@@ -5,7 +5,7 @@ import { CitedName } from "./CitedName";
 import { EvidenceTrail } from "./EvidenceTrail";
 import packet from "./demoPacket.json";
 
-const letters: Record<string, string> = {
+export const letters: Record<string, string> = {
   original: "Original letter",
   scan: "Scanned copy",
   corrected: "Corrected letter",
@@ -97,7 +97,7 @@ export function ReviewDesk({ letter }: { letter: string | null }) {
   );
 }
 
-function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
+export function LiveReview({ current }: { current: (typeof packet.cases)[number] }) {
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [verifiedVersion, setVerifiedVersion] = useState("");

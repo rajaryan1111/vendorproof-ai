@@ -1,5 +1,6 @@
 import { Link, NavLink, useSearchParams } from "react-router-dom";
 
+import { WorkflowTour } from "./WorkflowTour";
 import { ReviewDesk } from "./ReviewDesk";
 
 const examples = [
@@ -28,73 +29,6 @@ const examples = [
     next: "Check which record is correct and request a correction if needed.",
   },
 ];
-
-const steps = [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    instruction:
-      "Sign in to your local workspace, then choose Suppliers → Create supplier.",
-    alt: "Local dashboard with Suppliers and Exceptions in the sidebar",
-  },
-  {
-    id: "upload",
-    label: "Upload a PDF",
-    instruction:
-      "Open the supplier, go to Documents, choose a sample PDF and select Upload PDF.",
-    alt: "Local supplier page with the document picker and verification controls",
-  },
-  {
-    id: "extraction",
-    label: "Inspect extraction",
-    instruction:
-      "When processing says Needs review, select View extraction 1 and check the candidate fields against the source.",
-    alt: "Local Documents panel showing an insurance extraction and its source evidence",
-  },
-  {
-    id: "verification",
-    label: "Review findings",
-    instruction:
-      "Choose Configure requirements, save the policy and select Run verification. Open Findings to inspect evidence and decide how to follow up.",
-    alt: "Local Verification workspace showing a saved policy, run history and document checklist",
-  },
-];
-
-function WorkflowTour({ stepId }: { stepId: string | null }) {
-  const current = steps.find(({ id }) => id === stepId) ?? steps[0];
-
-  return (
-    <section aria-labelledby="demo-tour">
-      <h2 id="demo-tour">Walk through the local app</h2>
-      <p>
-        Choose a step to see a screenshot from a local test with synthetic data.
-      </p>
-      <nav aria-label="Local workflow steps">
-        {steps.map(({ id, label }, index) => (
-          <Link
-            key={id}
-            to={`?step=${id}#demo-tour`}
-            className={id === current.id ? "active" : undefined}
-            aria-current={id === current.id ? "step" : undefined}
-          >
-            {index + 1}. {label}
-          </Link>
-        ))}
-      </nav>
-      <figure className="demo-preview">
-        <figcaption>{current.instruction}</figcaption>
-        <a href={`/demo/${current.id}.jpg`}>
-          <img
-            src={`/demo/${current.id}.jpg`}
-            alt={current.alt}
-            width={1280}
-            height={844}
-          />
-        </a>
-      </figure>
-    </section>
-  );
-}
 
 export function PublicDemo() {
   const [params] = useSearchParams();
@@ -130,15 +64,10 @@ export function PublicDemo() {
         </nav>
       </header>
       <p className="demo-disclosure">
-        Public demo · Fictional records · Results recorded locally
+        Public demo · Fictional supplier records
       </p>
       {view === "desk" && <ReviewDesk letter={params.get("letter")} />}
-      {view === "tour" && (
-        <>
-          <h1>Local workspace walkthrough</h1>
-          <WorkflowTour stepId={params.get("step")} />
-        </>
-      )}
+      {view === "tour" && <WorkflowTour stepId={params.get("step")} />}
       {view === "examples" && (
         <>
           <h1 id="sample-cases">Try a sample comparison</h1>
@@ -188,7 +117,7 @@ export function PublicDemo() {
         </>
       )}
       <footer>
-        <p>The public demo has no accounts, uploads, or private records.</p>
+        <p>Only fictional records are available here. Private PDFs stay on your device.</p>
         <NavLink to="/login">Hosted service status</NavLink>
       </footer>
     </main>

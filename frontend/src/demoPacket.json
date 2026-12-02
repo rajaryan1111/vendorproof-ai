@@ -335,5 +335,87 @@
         "passages": []
       }
     }
+  },
+  "fields": {
+    "registration": [
+      {
+        "label": "Legal name",
+        "value": "Orchid Metal Works Ltd",
+        "page": 1,
+        "method": "native",
+        "line": "Legal name: Orchid Metal Works Ltd"
+      },
+      {
+        "label": "Issuing authority",
+        "value": "Sample Registry",
+        "page": 1,
+        "method": "native",
+        "line": "Issuing authority: Sample Registry"
+      }
+    ],
+    "original": [
+      {
+        "label": "Account holder",
+        "value": "Orchid Metal Trading Ltd",
+        "page": 1,
+        "method": "native",
+        "line": "Account holder: Orchid Metal Trading Ltd"
+      },
+      {
+        "label": "Bank name",
+        "value": "Sample Clearing Bank",
+        "page": 1,
+        "method": "native",
+        "line": "Bank name: Sample Clearing Bank"
+      }
+    ],
+    "scan": [
+      {
+        "label": "Account holder",
+        "value": "Orchid Metal Trading Ltd",
+        "page": 1,
+        "method": "ocr",
+        "line": "Account holder: Orchid Metal Trading Ltd"
+      },
+      {
+        "label": "Bank name",
+        "value": "Sample Clearing Bank",
+        "page": 1,
+        "method": "ocr",
+        "line": "Bank name: Sample Clearing Bank"
+      }
+    ],
+    "corrected": [
+      {
+        "label": "Account holder",
+        "value": "Orchid Metal Works Ltd",
+        "page": 1,
+        "method": "native",
+        "line": "Account holder: Orchid Metal Works Ltd"
+      },
+      {
+        "label": "Bank name",
+        "value": "Sample Clearing Bank",
+        "page": 1,
+        "method": "native",
+        "line": "Bank name: Sample Clearing Bank"
+      }
+    ],
+    "pending": [
+      {
+        "label": "Account holder",
+        "value": "TBC",
+        "page": 1,
+        "method": "native",
+        "line": "Account holder: TBC"
+      },
+      {
+        "label": "Bank name",
+        "value": "Sample Clearing Bank",
+        "page": 1,
+        "method": "native",
+        "line": "Bank name: Sample Clearing Bank"
+      }
+    ]
   }
 }

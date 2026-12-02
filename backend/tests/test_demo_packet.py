@@ -51,3 +51,20 @@ def test_public_backend_runs_the_verifier_against_published_sources():
         ]
     assert client.get("/api/v1/public/review/anything").status_code == 404
     assert client.post("/api/v1/public/review/original").status_code == 503
+
+
+def test_walkthrough_fields_are_cited_and_belong_to_the_published_samples():
+    packet = json.loads(SNAPSHOT.read_text())
+    assert set(packet["fields"]) == {
+        "registration",
+        "original",
+        "scan",
+        "corrected",
+        "pending",
+    }
+    for sample, fields in packet["fields"].items():
+        assert len(fields) >= 2
+        for field in fields:
+            assert field["value"] in field["line"]
+            assert field["page"] == 1
+            assert field["method"] == ("ocr" if sample == "scan" else "native")

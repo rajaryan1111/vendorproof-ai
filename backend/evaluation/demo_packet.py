@@ -88,7 +88,27 @@ def run_packet(directory=PACKET):
             }
             for topic in LABELS
         }
-    return {"version": VERSION, "cases": cases, "trails": trails}
+    fields = {}
+    for name, doc in documents.items():
+        extracted = []
+        for candidate in doc.report.candidates:
+            ref = candidate.source
+            if ref is None or candidate.value is None:
+                continue
+            text = doc.report.pages[ref.page - 1].segments[ref.segment].text
+            line_start = text.rfind("\n", 0, ref.start) + 1
+            line_end = text.find("\n", ref.end)
+            extracted.append(
+                {
+                    "label": candidate.key.replace("_", " ").capitalize(),
+                    "value": candidate.value,
+                    "page": ref.page,
+                    "method": ref.method,
+                    "line": text[line_start : line_end if line_end >= 0 else len(text)],
+                }
+            )
+        fields[name] = extracted
+    return {"version": VERSION, "cases": cases, "trails": trails, "fields": fields}
 
 
 if __name__ == "__main__":

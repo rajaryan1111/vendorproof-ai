@@ -45,13 +45,21 @@ it("reports an unavailable source when a fingerprint check fails", async () => {
   });
 });
 
-it("preserves shared links to earlier examples and the local tour", () => {
+it("preserves shared links and validates files in the interactive tour", async () => {
   open("/demo?case=alias");
   expect(screen.getByText("Normalized match")).toBeTruthy();
   fireEvent.click(screen.getByRole("link", { name: "Local walkthrough" }));
-  expect(screen.getByRole("img").getAttribute("src")).toBe(
-    "/demo/dashboard.jpg",
-  );
+  expect(
+    screen.getByRole("heading", { name: "Supplier dashboard" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("img")).toBeNull();
+  fireEvent.click(screen.getByRole("link", { name: "2. Upload a PDF" }));
+  fireEvent.change(screen.getByLabelText("Choose a sample PDF"), {
+    target: {
+      files: [new File(["text"], "wrong.txt", { type: "text/plain" })],
+    },
+  });
+  expect((await screen.findByRole("alert")).textContent).toMatch(/PDF/);
 });
 
 it("keeps the recorded result available if the live verification service is down", async () => {
@@ -123,5 +131,24 @@ it("keeps the public finding visible during a rate-limited live check", async ()
   expect(screen.getByText("The names differ")).toBeTruthy();
   expect(
     screen.queryByRole("link", { name: "Download evidence note" }),
+  ).toBeNull();
+});
+
+it("keeps a missing sample out of the walkthrough and offers a retry", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(new Response(null, { status: 503 })),
+  );
+  open("/demo?step=upload");
+  fireEvent.click(screen.getByRole("button", { name: "Use sample PDF" }));
+  expect((await screen.findByRole("alert")).textContent).toMatch(
+    /could not be loaded/,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "4. Review findings" }));
+  expect(
+    screen.getByRole("link", { name: "Attach a sample bank letter" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "Run live verification" }),
   ).toBeNull();
 });

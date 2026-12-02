@@ -1,0 +1,153 @@
+.walk {
+  margin: 2rem 0;
+}
+.walk h1 {
+  margin-bottom: 0.5rem;
+}
+.walk-subtitle {
+  max-width: 65ch;
+}
+.public-demo .walk-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  margin: 1.6rem 0 0;
+}
+.public-demo .walk-steps a {
+  border: 0;
+  border-bottom: 2px solid var(--line, #ccd9d5);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.9rem 0.55rem;
+  text-decoration: none;
+}
+.public-demo .walk-steps [aria-current="step"] {
+  color: #174d46;
+  border-color: #25675e;
+  background: #e7f1ee;
+  font-weight: 700;
+}
+.walk-panel {
+  background: white;
+  border: 1px solid #d1dcd8;
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+}
+.walk-panel h2 {
+  margin: 0 0 1rem;
+}
+.walk-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 0.8rem;
+  margin: 1.4rem 0 2rem;
+}
+.walk-stats div {
+  border-top: 1px solid #c1d2cd;
+  padding-top: 0.6rem;
+}
+.walk-stats dd {
+  margin: 0.2rem 0 0;
+  font-size: 1.8rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.walk-stats dt,
+.walk-tag,
+.walk-file li > span {
+  color: #455d57;
+  font-size: 0.9rem;
+}
+.walk-intake,
+.walk-citations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  margin: 1rem 0;
+}
+.walk-intake label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.walk-intake button,
+.walk-intake a {
+  margin-top: 0.8rem;
+}
+.walk-intake a {
+  display: block;
+}
+.walk-intake select,
+.walk-intake input {
+  width: 100%;
+  min-width: 0;
+}
+.walk-drop {
+  align-content: center;
+  border: 1px dashed #829e96;
+  padding: 1rem;
+  background: #f7faf9;
+  border-radius: 0.3rem;
+}
+.walk-drop.dragging {
+  outline: 2px solid #286458;
+}
+.walk-file {
+  padding: 0.8rem 0;
+  border-top: 1px solid #cbd9d5;
+}
+.walk-file ul {
+  list-style: none;
+  padding: 0;
+}
+.walk-file li {
+  padding: 0.6rem 0;
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: 0.3rem 0.7rem;
+}
+.walk-file details {
+  grid-column: 2;
+}
+.walk-file summary {
+  cursor: pointer;
+  color: #1b5951;
+}
+.walk-file blockquote {
+  margin: 0.6rem 0;
+  padding-left: 0.7rem;
+  border-left: 2px solid #8aafa6;
+}
+.walk-citations div {
+  background: #f4f8f6;
+  padding: 1rem;
+}
+.walk-citations dd {
+  margin: 0.4rem 0 0;
+  font-weight: 650;
+}
+.walk-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  justify-content: space-between;
+  margin-top: 1.7rem;
+  border-top: 1px solid #d1dcd8;
+  padding-top: 1rem;
+}
+.walk-panel [role="alert"] {
+  color: #91351e;
+}
+@media (max-width: 650px) {
+  .public-demo .walk-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .walk-intake,
+  .walk-citations,
+  .walk-file li {
+    grid-template-columns: 1fr;
+  }
+  .walk-file details {
+    grid-column: 1;
+  }
+}

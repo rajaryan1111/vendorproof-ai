@@ -15,6 +15,17 @@ Open the [public review desk](https://vendorproof-ai-frontend.vercel.app/demo). 
 
 The **Incomplete letter** is a fourth case. Its account holder reads **TBC**. Choose **Request the missing name**, then open **Find source passages → Bank details** to inspect the exact page.
 
+## Let a judge drive the supplier file
+
+Open the [interactive walkthrough](https://vendorproof-ai-frontend.vercel.app/demo?step=dashboard).
+
+1. On **Dashboard**, point out the single active fictional supplier. Its registration is already on file and the bank letter is missing.
+2. In **Upload a PDF**, choose **Original letter → Use sample PDF**. To demonstrate local file selection, download a sample and drop it on the file picker. The browser checks its bytes against the published PDF fingerprint. Only the sample edition is remembered in the tab.
+3. In **Inspect extraction**, expand **Inspect source · page 1** for the legal name and account holder. Open the explicit PDF download if the judge wants the exhibit. The values and excerpts came from the local extraction run.
+4. In **Review findings**, point to **Works** versus **Trading**. Choose **Run live verification**, then **Download evidence note**. Repeat with **Corrected letter**. The same bank-holder check now matches. A scan and a letter with a missing name both need human follow-up.
+
+Previous and next steps keep the sample. Refresh keeps the selected edition when tab storage is available. A fresh verification is required to download a live note after refresh. The public server receives a sample edition identifier. It does not receive the visitor’s chosen file. For the full private correction and reviewer history use the local rehearsal below.
+
 ## Run a live public check
 
 Open the [public homepage](https://vendorproof-ai-frontend.vercel.app/), choose **Try sample dates → Check work dates**, then change the job end date. The API calculates the gap on each submission. On the review desk, choose a finding and select **Run live verification** to check both cited excerpts against a new server run on the fictional page transcripts.
